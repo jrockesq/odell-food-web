@@ -355,8 +355,18 @@ function canPredatorEatPlayer(npc) {
   return npc.species.diet.includes(player.species.id) && player.lengthInches <= npc.lengthInches * 0.55;
 }
 
+const portraitQuery = window.matchMedia('(pointer: coarse) and (orientation: portrait)');
+
+function tryLockLandscape() {
+  if ('ontouchstart' in window || navigator.maxTouchPoints > 0) {
+    screen.orientation?.lock?.('landscape').catch(() => {});
+  }
+}
+window.addEventListener('pointerdown', tryLockLandscape, { once: true, passive: true });
+window.addEventListener('touchstart', tryLockLandscape, { once: true, passive: true });
+
 function update() {
-  if (state !== 'playing' || !player) return;
+  if (state !== 'playing' || !player || portraitQuery.matches) return;
 
   let dx = 0;
   let dy = 0;

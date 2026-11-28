@@ -1,0 +1,9 @@
+{
+  "name": "Odell Food Web",
+  "short_name": "Food Web",
+  "start_url": ".",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#05131f",
+  "theme_color": "#0d9488"
+}

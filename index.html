@@ -3,6 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <link rel="manifest" href="manifest.json" />
   <title>Bear Lake Food Web — Real-Time Edition</title>
   <link rel="stylesheet" href="style.css" />
 </head>
@@ -83,6 +85,15 @@
 
     <!-- Feedback Toast -->
     <div id="feedback-banner" class="hidden"></div>
+
+    <!-- Mobile Portrait Rotate Gate -->
+    <div id="rotate-overlay" class="rotate-gate">
+      <div class="modal-card">
+        <div class="rotate-icon" aria-hidden="true">📱↻</div>
+        <h2>Rotate Your Phone</h2>
+        <p class="subtitle">Rotate your phone to Landscape to swim</p>
+      </div>
+    </div>
 
     <!-- Game Over Overlay -->
     <div id="gameover-overlay" class="overlay hidden">

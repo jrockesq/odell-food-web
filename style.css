@@ -400,3 +400,26 @@ body {
     grid-template-columns: 1fr;
   }
 }
+
+/* Mobile Portrait Rotate Gate */
+.rotate-gate {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(4, 15, 26, 0.96);
+  justify-content: center;
+  align-items: center;
+  padding: 24px;
+  z-index: 50;
+}
+
+.rotate-icon {
+  font-size: 48px;
+  margin-bottom: 12px;
+}
+
+@media (pointer: coarse) and (orientation: portrait) {
+  .rotate-gate {
+    display: flex;
+  }
+}
