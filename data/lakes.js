@@ -3,6 +3,9 @@ export const LAKE_REGISTRY = {
     id: 'bear_lake',
     name: 'Bear Lake (UT / ID)',
     subtitle: 'Turquoise limestone-rich alpine lake with 4 endemic fish species',
+    worldWidth: 2400,
+    worldHeight: 1800,
+    maxDepthFeet: 150,
     levelThresholds: [0, 100, 260, 480],
     levelStepAfter4: 250,
     levelSubtitles: {
@@ -21,31 +24,31 @@ export const LAKE_REGISTRY = {
         id: 'surface',
         name: 'Surface / Sunlit',
         yStart: 0,
-        yEnd: 180,
+        yEnd: 380,
         tintTop: '#38bdf8',
         tintBottom: '#14b8a6'
       },
       {
         id: 'littoral',
         name: 'Littoral / Shallows',
-        yStart: 180,
-        yEnd: 370,
+        yStart: 380,
+        yEnd: 820,
         tintTop: '#14b8a6',
         tintBottom: '#0d9488'
       },
       {
         id: 'pelagic',
         name: 'Pelagic / Open Turquoise',
-        yStart: 370,
-        yEnd: 570,
+        yStart: 820,
+        yEnd: 1320,
         tintTop: '#0d9488',
         tintBottom: '#0f4c6c'
       },
       {
         id: 'profundal',
         name: 'Profundal & Abyssal Cobble',
-        yStart: 570,
-        yEnd: 768,
+        yStart: 1320,
+        yEnd: 1800,
         tintTop: '#0f4c6c',
         tintBottom: '#072236'
       }

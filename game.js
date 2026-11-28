@@ -38,6 +38,8 @@ const feedbackBannerEl = document.getElementById('feedback-banner');
 
 let WIDTH = 1366;
 let HEIGHT = 768;
+let WORLD_WIDTH = 2400;
+let WORLD_HEIGHT = 1800;
 
 function resizeCanvas() {
   const container = document.getElementById('game-container');
@@ -64,6 +66,7 @@ let level = 1;
 let stamina = 100;
 let maxStamina = 100;
 let cameraX = 0;
+let cameraY = 0;
 let feedbackTimer = null;
 let levelBannerTimer = null;
 
@@ -156,13 +159,15 @@ function renderSpeciesCards() {
 }
 
 function startGame(species) {
+  WORLD_WIDTH = currentLake.worldWidth || 2400;
+  WORLD_HEIGHT = currentLake.worldHeight || 1800;
   const startZone = getZoneById(species.preferredDepth);
   const startLength = Math.min(7.0, species.defaultLengthInches);
 
   player = {
     species,
     lengthInches: startLength,
-    x: WIDTH * 0.28,
+    x: WORLD_WIDTH * 0.5,
     y: (startZone.yStart + startZone.yEnd) / 2,
     vx: 0,
     vy: 0,
@@ -175,14 +180,25 @@ function startGame(species) {
   level = 1;
   maxStamina = species.stamina;
   stamina = maxStamina;
-  cameraX = 0;
+  cameraX = Math.max(0, Math.min(WORLD_WIDTH - WIDTH, player.x - WIDTH / 2));
+  cameraY = Math.max(0, Math.min(WORLD_HEIGHT - HEIGHT, player.y - HEIGHT / 2));
   npcs = [];
 
-  // Level 1: Sparse start (~6 prey + 1 lake_trout hazard)
-  const level1Prey = ['zooplankton', 'midge_larvae', 'zooplankton', 'midge_larvae', 'bonneville_cisco', 'bear_lake_sculpin'];
-  for (const id of level1Prey) {
-    spawnNpcById(id);
-  }
+  // Level 1: 9 edible prey (some near player's depth) + 1 lake_trout hazard
+  const level1Prey = [
+    'zooplankton',
+    'midge_larvae',
+    'zooplankton',
+    'midge_larvae',
+    'bonneville_cisco',
+    'bear_lake_sculpin',
+    'zooplankton',
+    'midge_larvae',
+    'bonneville_cisco'
+  ];
+  level1Prey.forEach((id, idx) => {
+    spawnNpcById(id, null, idx < 5 ? player.y : null);
+  });
   spawnNpcById('lake_trout');
 
   startOverlay.classList.add('hidden');
@@ -194,7 +210,7 @@ function startGame(species) {
   updateHud();
 }
 
-function spawnNpcById(speciesId, lengthOverride = null) {
+function spawnNpcById(speciesId, lengthOverride = null, nearY = null) {
   const species = SPECIES_REGISTRY[speciesId];
   if (!species) return;
   const zone = getZoneById(species.preferredDepth);
@@ -206,12 +222,23 @@ function spawnNpcById(speciesId, lengthOverride = null) {
       ? lengthOverride
       : Number((minL + Math.random() * (maxL - minL)).toFixed(1));
 
+  const spawnX =
+    nearY !== null
+      ? (fromLeft ? Math.max(40, cameraX - 40) : Math.min(WORLD_WIDTH - 40, cameraX + WIDTH + 40))
+      : fromLeft
+        ? 40
+        : WORLD_WIDTH - 40;
+  const spawnY =
+    nearY !== null
+      ? Math.max(40, Math.min(WORLD_HEIGHT - 40, nearY + (Math.random() - 0.5) * 260))
+      : zone.yStart + 36 + Math.random() * Math.max(40, zone.yEnd - zone.yStart - 72);
+
   npcs.push({
     species,
     lengthInches,
     seed: Math.random() * 100,
-    x: fromLeft ? -60 : WIDTH + 60,
-    y: zone.yStart + 28 + Math.random() * Math.max(20, zone.yEnd - zone.yStart - 56),
+    x: spawnX,
+    y: spawnY,
     vx: (fromLeft ? 1 : -1) * species.speed * (0.75 + Math.random() * 0.35),
     vy: (Math.random() - 0.5) * 0.4,
     facing: fromLeft ? 1 : -1,
@@ -220,11 +247,22 @@ function spawnNpcById(speciesId, lengthOverride = null) {
   });
 }
 
+function isEdiblePrey(npc) {
+  return (
+    npc.species.role === 'forage' ||
+    npc.species.id === 'bonneville_cisco' ||
+    npc.species.id === 'bear_lake_sculpin'
+  );
+}
+
 function spawnReplacementNpc(expiredNpc) {
-  // Keep prey vs hazard balance controlled by current level
-  if (expiredNpc.species.role === 'forage' || expiredNpc.species.id === 'bonneville_cisco' || expiredNpc.species.id === 'bear_lake_sculpin') {
+  if (isEdiblePrey(expiredNpc)) {
     const preyPool = ['zooplankton', 'midge_larvae', 'bonneville_cisco', 'bear_lake_sculpin'];
-    spawnNpcById(preyPool[Math.floor(Math.random() * preyPool.length)]);
+    const id = preyPool[Math.floor(Math.random() * preyPool.length)];
+    const nearY = Math.random() < 0.55 && player ? player.y : null;
+    setTimeout(() => {
+      if (state === 'playing') spawnNpcById(id, null, nearY);
+    }, 1200 + Math.random() * 800);
   } else {
     spawnNpcById(expiredNpc.species.id);
   }
@@ -268,13 +306,17 @@ function endGame(title, reason) {
   updateHud();
 }
 
+function getBiteRange() {
+  return getEntityDisplayWidth(player, player.species) * 1.35 + 36;
+}
+
 function performEatStrike() {
   if (state !== 'playing' || !player || player.strikeCooldown > 0 || stamina < 6) return;
   player.strikeCooldown = 22;
   stamina -= 6;
-  player.x = Math.max(30, Math.min(WIDTH - 30, player.x + player.facing * 26));
+  player.x = Math.max(30, Math.min(WORLD_WIDTH - 30, player.x + player.facing * 26));
 
-  const biteRange = getEntityDisplayWidth(player, player.species) * 0.65 + 26;
+  const biteRange = getBiteRange();
   let closest = null;
   let closestDist = Infinity;
   for (const npc of npcs) {
@@ -295,9 +337,12 @@ function performEatStrike() {
   const gapeLimit = player.lengthInches * 0.48;
   if (closest.lengthInches <= gapeLimit) {
     const gain = closest.species.energyValue || 20;
-    const pts = closest.species.points || 25;
+    const starterPts =
+      closest.species.id === 'bonneville_cisco' || closest.species.id === 'bear_lake_sculpin'
+        ? 30
+        : closest.species.points || 20;
     stamina = Math.min(maxStamina, stamina + gain);
-    score += pts;
+    score += starterPts;
 
     // Somatic growth capped at species maxLengthInches
     const growth = Math.max(0.15, closest.lengthInches * 0.08);
@@ -309,7 +354,7 @@ function performEatStrike() {
     npcs = npcs.filter((n) => n !== closest);
     spawnReplacementNpc(closest);
     checkLevelUp();
-    showFeedback(`Swallowed ${closest.species.name} (${closest.lengthInches} in)! +${pts} PTS`);
+    showFeedback(`Swallowed ${closest.species.name} (${closest.lengthInches} in)! +${starterPts} PTS`);
   } else {
     showFeedback(`Too big to swallow! (${closest.lengthInches} in)`);
   }
@@ -319,7 +364,7 @@ function performChaseDisplay() {
   if (state !== 'playing' || !player || player.chaseCooldown > 0 || stamina < 10) return;
   player.chaseCooldown = 36;
   stamina -= 10;
-  player.x = Math.max(30, Math.min(WIDTH - 30, player.x + player.facing * 18));
+  player.x = Math.max(30, Math.min(WORLD_WIDTH - 30, player.x + player.facing * 18));
 
   let scared = 0;
   for (const npc of npcs) {
@@ -341,7 +386,7 @@ function performDiveDeep() {
   if (state !== 'playing' || !player || player.diveCooldown > 0 || stamina < 8) return;
   player.diveCooldown = 30;
   stamina -= 8;
-  player.y = Math.min(HEIGHT - 32, player.y + 160);
+  player.y = Math.min(WORLD_HEIGHT - 36, player.y + 220);
   showFeedback('Dove deep toward the lakebed!');
 }
 
@@ -396,15 +441,18 @@ function update() {
 
   player.vx = dx * player.species.speed * speedMult;
   player.vy = dy * player.species.speed * speedMult;
-  player.x = Math.max(30, Math.min(WIDTH - 30, player.x + player.vx));
-  player.y = Math.max(30, Math.min(HEIGHT - 30, player.y + player.vy));
+  player.x = Math.max(30, Math.min(WORLD_WIDTH - 30, player.x + player.vx));
+  player.y = Math.max(30, Math.min(WORLD_HEIGHT - 36, player.y + player.vy));
   if (Math.abs(dx) > 0.05) player.facing = dx > 0 ? 1 : -1;
 
   if (player.strikeCooldown > 0) player.strikeCooldown--;
   if (player.chaseCooldown > 0) player.chaseCooldown--;
   if (player.diveCooldown > 0) player.diveCooldown--;
 
-  cameraX += player.vx * 0.6 + 0.35;
+  const targetCamX = Math.max(0, Math.min(WORLD_WIDTH - WIDTH, player.x - WIDTH / 2));
+  const targetCamY = Math.max(0, Math.min(WORLD_HEIGHT - HEIGHT, player.y - HEIGHT / 2));
+  cameraX += (targetCamX - cameraX) * 0.12;
+  cameraY += (targetCamY - cameraY) * 0.12;
 
   if (sprinting) {
     stamina -= 0.14;
@@ -471,7 +519,7 @@ function update() {
     npc.x += npc.vx;
     npc.y += npc.vy;
 
-    if (npc.x < -100 || npc.x > WIDTH + 100) {
+    if (npc.x < -100 || npc.x > WORLD_WIDTH + 100) {
       npcs.splice(i, 1);
       spawnReplacementNpc(npc);
     }
@@ -480,48 +528,83 @@ function update() {
   updateHud();
 }
 
-function drawParallaxLayer(path, speedFactor, y, height) {
-  const img = assetLoader.get(path);
-  if (!img || img.naturalWidth === 0) return false;
-  const offset = -((cameraX * speedFactor) % WIDTH);
-  ctx.drawImage(img, offset, y, WIDTH, height);
-  ctx.drawImage(img, offset + WIDTH, y, WIDTH, height);
-  return true;
-}
-
 function drawBackground() {
   for (const zone of currentLake.depthZones) {
     const grad = ctx.createLinearGradient(0, zone.yStart, 0, zone.yEnd);
     grad.addColorStop(0, zone.tintTop);
     grad.addColorStop(1, zone.tintBottom);
     ctx.fillStyle = grad;
-    ctx.fillRect(0, zone.yStart, WIDTH, zone.yEnd - zone.yStart);
+    ctx.fillRect(0, zone.yStart, WORLD_WIDTH, zone.yEnd - zone.yStart);
   }
 
-  drawParallaxLayer(currentLake.backgrounds.skyline, 0.15, 0, 180);
-  drawParallaxLayer(currentLake.backgrounds.midwater, 0.35, 180, 390);
-  const hasLakebed = drawParallaxLayer(currentLake.backgrounds.lakebed, 0.6, 570, 198);
-
-  if (!hasLakebed) {
-    ctx.fillStyle = '#0f293d';
-    for (let x = -((cameraX * 0.6) % 80); x < WIDTH + 80; x += 80) {
-      ctx.beginPath();
-      ctx.ellipse(x, HEIGHT - 10, 42, 18, 0, 0, Math.PI * 2);
-      ctx.fill();
-    }
+  // Cobble lakebed at bottom of world
+  ctx.fillStyle = '#0f293d';
+  for (let x = 0; x < WORLD_WIDTH + 80; x += 80) {
+    ctx.beginPath();
+    ctx.ellipse(x, WORLD_HEIGHT - 10, 42, 18, 0, 0, Math.PI * 2);
+    ctx.fill();
   }
 }
 
+function drawDepthGauge() {
+  if (!player) return;
+  const gaugeX = 14;
+  const gaugeTop = 108;
+  const gaugeH = Math.max(120, HEIGHT - 140);
+  const maxFeet = currentLake.maxDepthFeet || 150;
+  const currentFeet = Math.round((player.y / WORLD_HEIGHT) * maxFeet);
+
+  ctx.save();
+  ctx.fillStyle = 'rgba(5, 19, 31, 0.72)';
+  ctx.strokeStyle = 'rgba(94, 234, 212, 0.45)';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.roundRect(gaugeX, gaugeTop, 42, gaugeH, 10);
+  ctx.fill();
+  ctx.stroke();
+
+  const markerY = gaugeTop + 10 + (player.y / WORLD_HEIGHT) * (gaugeH - 20);
+  ctx.fillStyle = '#5eead4';
+  ctx.beginPath();
+  ctx.arc(gaugeX + 21, markerY, 5, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = '#f0f9ff';
+  ctx.font = '700 11px system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(`${currentFeet} ft`, gaugeX + 21, gaugeTop + gaugeH - 6);
+  ctx.restore();
+}
+
 function render(timeMs) {
+  ctx.save();
+  ctx.translate(-Math.round(cameraX), -Math.round(cameraY));
   drawBackground();
 
+  const biteRange = player ? getBiteRange() : 0;
   for (const npc of npcs) {
+    if (
+      player &&
+      npc.lengthInches <= player.lengthInches * 0.48 &&
+      Math.hypot(npc.x - player.x, npc.y - player.y) < biteRange
+    ) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(94, 234, 212, 0.85)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(npc.x, npc.y, getEntityDisplayWidth(npc, npc.species) * 0.5 + 6, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
     drawAnimatedEntity(ctx, npc, npc.species, assetLoader, timeMs);
   }
 
   if (player) {
     drawAnimatedEntity(ctx, player, player.species, assetLoader, timeMs);
   }
+  ctx.restore();
+
+  drawDepthGauge();
 }
 
 function loop(timeMs) {
