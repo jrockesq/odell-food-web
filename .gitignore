@@ -1,0 +1,14 @@
+﻿# Dev & Art Pipeline (exclude from repo & deployment)
+art_raw/
+tools/
+qc.html
+assets/sprites/qc/
+
+# Python / OS / Editor artifacts
+__pycache__/
+*.py[cod]
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/

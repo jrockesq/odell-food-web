@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bear Lake Food Web — Real-Time Edition</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="game-container">
+    <canvas id="game-canvas" width="1366" height="768"></canvas>
+
+    <!-- HUD -->
+    <div id="hud" class="hidden">
+      <div class="hud-top">
+        <div class="hud-group">
+          <span id="hud-lake" class="hud-badge">Bear Lake</span>
+          <span id="hud-species" class="hud-badge">Species</span>
+          <span id="hud-zone" class="hud-badge">Zone</span>
+        </div>
+        <div class="hud-group">
+          <div class="stat-bar">
+            <label for="stamina-fill">Stamina</label>
+            <div class="bar-track"><div id="stamina-fill" class="bar-fill"></div></div>
+          </div>
+          <span id="hud-score" class="hud-badge">Score: 0</span>
+        </div>
+      </div>
+      <div class="keybind-legend">
+        <span><strong>WASD / Arrows</strong> Swim</span>
+        <span><strong>Shift</strong> Sprint</span>
+        <span><strong>E</strong> Eat / Strike</span>
+        <span><strong>C / Space</strong> Chase</span>
+        <span><strong>Q / F</strong> Dive Deep</span>
+      </div>
+    </div>
+
+    <!-- Loading Overlay -->
+    <div id="loading-overlay" class="overlay">
+      <div class="modal-card">
+        <h2>Loading Ecosystem Assets...</h2>
+        <p id="loading-text" class="subtitle">Preparing sprites and parallax layers</p>
+        <div class="loading-track">
+          <div id="loading-fill" class="loading-fill"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Lake & Species Selector -->
+    <div id="start-overlay" class="overlay hidden">
+      <div class="modal-card wide">
+        <h1>Bear Lake Food Web</h1>
+        <div class="lake-selector">
+          <label for="lake-select">Ecosystem:</label>
+          <select id="lake-select"></select>
+          <span id="lake-subtitle" class="lake-sub"></span>
+        </div>
+        <p class="subtitle">Choose a Bear Lake fish to survive in real time across 4 depth zones:</p>
+        <div id="species-cards" class="card-grid"></div>
+      </div>
+    </div>
+
+    <!-- Feedback Toast -->
+    <div id="feedback-banner" class="hidden"></div>
+
+    <!-- Game Over Overlay -->
+    <div id="gameover-overlay" class="overlay hidden">
+      <div class="modal-card">
+        <h2 id="gameover-title">Game Over</h2>
+        <p id="gameover-summary"></p>
+        <button id="restart-btn" class="primary-btn">Play Again</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="game.js"></script>
+</body>
+</html>
