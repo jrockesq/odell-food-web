@@ -3,6 +3,14 @@ export const LAKE_REGISTRY = {
     id: 'bear_lake',
     name: 'Bear Lake (UT / ID)',
     subtitle: 'Turquoise limestone-rich alpine lake with 4 endemic fish species',
+    levelThresholds: [0, 100, 260, 480],
+    levelStepAfter4: 250,
+    levelSubtitles: {
+      1: 'Calm Shallows — Few Predators',
+      2: 'Pelican Dives & Second Lake Trout',
+      3: 'Downrigger Trolling & Invasive Carp',
+      4: 'Apex Gauntlet — High Predator Density'
+    },
     backgrounds: {
       skyline: 'assets/backgrounds/bear_lake_skyline.png',
       midwater: 'assets/backgrounds/bear_lake_midwater.png',

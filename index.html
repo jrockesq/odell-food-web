@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Bear Lake Food Web — Real-Time Edition</title>
   <link rel="stylesheet" href="style.css" />
 </head>
@@ -17,13 +17,16 @@
           <span id="hud-lake" class="hud-badge">Bear Lake</span>
           <span id="hud-species" class="hud-badge">Species</span>
           <span id="hud-zone" class="hud-badge">Zone</span>
+          <span id="hud-size" class="hud-badge">Size: 7.0 in</span>
         </div>
         <div class="hud-group">
+          <span id="hud-level" class="hud-badge">LVL 1</span>
+          <span id="hud-score" class="hud-badge">0 / 100 PTS</span>
           <div class="stat-bar">
             <label for="stamina-fill">Stamina</label>
             <div class="bar-track"><div id="stamina-fill" class="bar-fill"></div></div>
           </div>
-          <span id="hud-score" class="hud-badge">Score: 0</span>
+          <button id="touch-toggle-btn" class="hud-toggle-btn" type="button" title="Toggle Touch Controls">🎮 Touch UI</button>
         </div>
       </div>
       <div class="keybind-legend">
@@ -32,6 +35,24 @@
         <span><strong>E</strong> Eat / Strike</span>
         <span><strong>C / Space</strong> Chase</span>
         <span><strong>Q / F</strong> Dive Deep</span>
+      </div>
+    </div>
+
+    <!-- Non-blocking Level Up Banner -->
+    <div id="level-banner" class="hidden">
+      <div id="level-banner-title">LEVEL 2</div>
+      <div id="level-banner-sub"></div>
+    </div>
+
+    <!-- Virtual Touch Controls -->
+    <div id="touch-controls" class="hidden">
+      <div id="touch-joystick-base" class="hidden">
+        <div id="touch-joystick-knob"></div>
+      </div>
+      <div id="touch-actions">
+        <button class="touch-btn" data-touch-action="eat" type="button">EAT</button>
+        <button class="touch-btn" data-touch-action="chase" type="button">CHASE</button>
+        <button class="touch-btn" data-touch-action="dive" type="button">DIVE</button>
       </div>
     </div>
 
@@ -68,7 +89,7 @@
       <div class="modal-card">
         <h2 id="gameover-title">Game Over</h2>
         <p id="gameover-summary"></p>
-        <button id="restart-btn" class="primary-btn">Play Again</button>
+        <button id="restart-btn" class="primary-btn" type="button">Play Again</button>
       </div>
     </div>
   </div>

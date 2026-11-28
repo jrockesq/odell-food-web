@@ -4,6 +4,7 @@
   padding: 0;
 }
 
+html,
 body {
   background: #05131f;
   color: #f0f9ff;
@@ -13,6 +14,9 @@ body {
   align-items: center;
   min-height: 100vh;
   overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 #game-container {
@@ -24,13 +28,18 @@ body {
   aspect-ratio: 1366 / 768;
   box-shadow: 0 12px 40px rgba(0, 0, 0, 0.65);
   background: #082338;
+  touch-action: none;
   user-select: none;
+  -webkit-user-select: none;
 }
 
 #game-canvas {
   width: 100%;
   height: 100%;
   display: block;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 .hidden {
@@ -40,43 +49,61 @@ body {
 /* HUD */
 #hud {
   position: absolute;
-  top: 12px;
-  left: 18px;
-  right: 18px;
+  top: 10px;
+  left: 14px;
+  right: 14px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
   pointer-events: none;
+  z-index: 5;
 }
 
 .hud-top {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 
 .hud-group {
   display: flex;
   align-items: center;
-  gap: 10px;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 .hud-badge {
-  background: rgba(5, 19, 31, 0.8);
+  background: rgba(5, 19, 31, 0.82);
   border: 1px solid rgba(56, 189, 248, 0.4);
-  padding: 6px 14px;
+  padding: 5px 12px;
   border-radius: 999px;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 600;
+}
+
+.hud-toggle-btn {
+  pointer-events: auto;
+  background: rgba(13, 148, 136, 0.85);
+  color: #f0f9ff;
+  border: 1px solid #5eead4;
+  border-radius: 999px;
+  padding: 5px 12px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  min-height: 32px;
 }
 
 .keybind-legend {
   align-self: flex-start;
   display: flex;
-  gap: 14px;
+  flex-wrap: wrap;
+  gap: 12px;
   background: rgba(5, 19, 31, 0.72);
   border: 1px solid rgba(45, 212, 191, 0.35);
-  padding: 5px 14px;
+  padding: 4px 12px;
   border-radius: 999px;
   font-size: 12px;
   color: #cbd5e1;
@@ -90,18 +117,18 @@ body {
   display: flex;
   align-items: center;
   gap: 8px;
-  background: rgba(5, 19, 31, 0.8);
+  background: rgba(5, 19, 31, 0.82);
   border: 1px solid rgba(56, 189, 248, 0.4);
-  padding: 6px 14px;
+  padding: 5px 12px;
   border-radius: 999px;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 600;
 }
 
 .bar-track,
 .loading-track {
-  width: 150px;
-  height: 12px;
+  width: 130px;
+  height: 11px;
   background: rgba(255, 255, 255, 0.16);
   border-radius: 999px;
   overflow: hidden;
@@ -125,22 +152,108 @@ body {
   width: 0%;
 }
 
+/* Level Banner */
+#level-banner {
+  position: absolute;
+  top: 86px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(5, 19, 31, 0.88);
+  border: 2px solid #2dd4bf;
+  border-radius: 14px;
+  padding: 10px 24px;
+  text-align: center;
+  pointer-events: none;
+  z-index: 6;
+}
+
+#level-banner-title {
+  font-size: 20px;
+  font-weight: 800;
+  color: #5eead4;
+}
+
+#level-banner-sub {
+  font-size: 13px;
+  color: #e2e8f0;
+  margin-top: 2px;
+}
+
+/* Touch Controls */
+#touch-controls {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 7;
+}
+
+#touch-joystick-base {
+  position: absolute;
+  width: 112px;
+  height: 112px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: rgba(15, 39, 61, 0.45);
+  border: 2px solid rgba(94, 234, 212, 0.65);
+}
+
+#touch-joystick-knob {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 46px;
+  height: 46px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: rgba(45, 212, 191, 0.75);
+  border: 2px solid #f0f9ff;
+}
+
+#touch-actions {
+  position: absolute;
+  right: 20px;
+  bottom: 20px;
+  display: flex;
+  gap: 10px;
+  pointer-events: auto;
+}
+
+.touch-btn {
+  min-width: 68px;
+  min-height: 54px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  border: 2px solid rgba(94, 234, 212, 0.75);
+  background: rgba(12, 39, 61, 0.78);
+  color: #f0f9ff;
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.touch-btn:active {
+  background: rgba(20, 184, 166, 0.9);
+  transform: scale(0.96);
+}
+
 /* Overlays */
 .overlay {
   position: absolute;
   inset: 0;
-  background: rgba(4, 15, 26, 0.74);
+  background: rgba(4, 15, 26, 0.76);
   display: flex;
   justify-content: center;
   align-items: center;
-  padding: 24px;
+  padding: 16px;
+  z-index: 10;
+  overflow-y: auto;
 }
 
 .modal-card {
   background: #0c273d;
   border: 2px solid #2dd4bf;
   border-radius: 16px;
-  padding: 24px 28px;
+  padding: 22px 26px;
   max-width: 540px;
   width: 100%;
   text-align: center;
@@ -152,13 +265,13 @@ body {
 }
 
 .modal-card h1 {
-  font-size: 26px;
+  font-size: 24px;
   margin-bottom: 10px;
   color: #ccfbf1;
 }
 
 .modal-card h2 {
-  font-size: 23px;
+  font-size: 22px;
   margin-bottom: 10px;
   color: #99f6e4;
 }
@@ -166,16 +279,17 @@ body {
 .subtitle {
   color: #cbd5e1;
   margin-bottom: 14px;
-  font-size: 15px;
+  font-size: 14px;
 }
 
 .lake-selector {
   display: flex;
   align-items: center;
   justify-content: center;
+  flex-wrap: wrap;
   gap: 10px;
   margin-bottom: 12px;
-  font-size: 15px;
+  font-size: 14px;
 }
 
 .lake-selector select {
@@ -183,8 +297,9 @@ body {
   color: #f0f9ff;
   border: 1px solid #38bdf8;
   border-radius: 8px;
-  padding: 6px 12px;
-  font-size: 15px;
+  padding: 8px 12px;
+  font-size: 14px;
+  min-height: 44px;
 }
 
 .lake-sub {
@@ -208,6 +323,7 @@ body {
   cursor: pointer;
   transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease;
   color: #f8fafc;
+  min-height: 44px;
 }
 
 .species-card:hover {
@@ -217,7 +333,7 @@ body {
 }
 
 .species-card h3 {
-  font-size: 16px;
+  font-size: 15px;
   margin-bottom: 4px;
   color: #5eead4;
 }
@@ -234,11 +350,12 @@ body {
   color: #ffffff;
   border: none;
   border-radius: 10px;
-  padding: 12px 22px;
+  padding: 12px 24px;
   font-size: 16px;
   font-weight: 700;
   cursor: pointer;
   margin-top: 14px;
+  min-height: 44px;
   transition: background 0.15s ease, transform 0.1s ease;
 }
 
@@ -257,7 +374,23 @@ body {
   color: #f0f9ff;
   padding: 10px 20px;
   border-radius: 999px;
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 600;
   pointer-events: none;
+  z-index: 8;
+}
+
+@media (max-width: 900px) {
+  .card-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .keybind-legend {
+    display: none;
+  }
+}
+
+@media (max-width: 600px) {
+  .card-grid {
+    grid-template-columns: 1fr;
+  }
 }

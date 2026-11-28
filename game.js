@@ -2,6 +2,7 @@ import { SPECIES_REGISTRY, getPlayableSpecies } from './data/species.js';
 import { LAKE_REGISTRY, getLakes } from './data/lakes.js';
 import { AssetLoader } from './engine/assetLoader.js';
 import { drawAnimatedEntity, getEntityDisplayWidth } from './engine/fishRenderer.js';
+import { TouchControls } from './engine/touchControls.js';
 
 const canvas = document.getElementById('game-canvas');
 const ctx = canvas.getContext('2d');
@@ -10,8 +11,15 @@ const hudEl = document.getElementById('hud');
 const hudLakeEl = document.getElementById('hud-lake');
 const hudSpeciesEl = document.getElementById('hud-species');
 const hudZoneEl = document.getElementById('hud-zone');
+const hudSizeEl = document.getElementById('hud-size');
+const hudLevelEl = document.getElementById('hud-level');
 const hudScoreEl = document.getElementById('hud-score');
 const staminaFillEl = document.getElementById('stamina-fill');
+const touchToggleBtn = document.getElementById('touch-toggle-btn');
+
+const levelBannerEl = document.getElementById('level-banner');
+const levelBannerTitleEl = document.getElementById('level-banner-title');
+const levelBannerSubEl = document.getElementById('level-banner-sub');
 
 const loadingOverlay = document.getElementById('loading-overlay');
 const loadingFillEl = document.getElementById('loading-fill');
@@ -39,10 +47,25 @@ let currentLake = LAKE_REGISTRY.bear_lake;
 let player = null;
 let npcs = [];
 let score = 0;
+let level = 1;
 let stamina = 100;
 let maxStamina = 100;
 let cameraX = 0;
 let feedbackTimer = null;
+let levelBannerTimer = null;
+
+const touchControls = new TouchControls({
+  container: document.getElementById('touch-controls'),
+  joystickBase: document.getElementById('touch-joystick-base'),
+  joystickKnob: document.getElementById('touch-joystick-knob'),
+  onEat: () => performEatStrike(),
+  onChase: () => performChaseDisplay(),
+  onDive: () => performDiveDeep()
+});
+
+touchToggleBtn.addEventListener('click', () => {
+  touchControls.setEnabled(!touchControls.enabled);
+});
 
 function getZoneAtY(y) {
   return (
@@ -55,6 +78,13 @@ function getZoneById(id) {
   return currentLake.depthZones.find((z) => z.id === id) || currentLake.depthZones[0];
 }
 
+function getNextLevelThreshold(lvl) {
+  const thresholds = currentLake.levelThresholds || [0, 100, 260, 480];
+  if (lvl < thresholds.length) return thresholds[lvl];
+  const step = currentLake.levelStepAfter4 || 250;
+  return thresholds[thresholds.length - 1] + (lvl - thresholds.length + 1) * step;
+}
+
 function showFeedback(text) {
   feedbackBannerEl.textContent = text;
   feedbackBannerEl.classList.remove('hidden');
@@ -62,6 +92,17 @@ function showFeedback(text) {
   feedbackTimer = setTimeout(() => {
     feedbackBannerEl.classList.add('hidden');
   }, 2200);
+}
+
+function showLevelBanner(lvl) {
+  const subs = currentLake.levelSubtitles || {};
+  levelBannerTitleEl.textContent = `LEVEL ${lvl}`;
+  levelBannerSubEl.textContent = subs[lvl] || `Escalating Predators (+${(lvl - 1) * 6}% Lunge Speed)`;
+  levelBannerEl.classList.remove('hidden');
+  clearTimeout(levelBannerTimer);
+  levelBannerTimer = setTimeout(() => {
+    levelBannerEl.classList.add('hidden');
+  }, 2500);
 }
 
 function initLakeAndSpeciesUI() {
@@ -94,7 +135,7 @@ function renderSpeciesCards() {
     card.innerHTML = `
       <h3>${sp.name}</h3>
       <p>${sp.description}</p>
-      <p><strong>Size:</strong> ${sp.defaultLengthInches} in | <strong>Zone:</strong> ${getZoneById(sp.preferredDepth).name}</p>
+      <p><strong>Max Size:</strong> ${sp.maxLengthInches} in | <strong>Zone:</strong> ${getZoneById(sp.preferredDepth).name}</p>
     `;
     card.addEventListener('click', () => startGame(sp));
     speciesCardsEl.appendChild(card);
@@ -103,9 +144,11 @@ function renderSpeciesCards() {
 
 function startGame(species) {
   const startZone = getZoneById(species.preferredDepth);
+  const startLength = Math.min(7.0, species.defaultLengthInches);
+
   player = {
     species,
-    lengthInches: species.defaultLengthInches,
+    lengthInches: startLength,
     x: WIDTH * 0.28,
     y: (startZone.yStart + startZone.yEnd) / 2,
     vx: 0,
@@ -116,33 +159,39 @@ function startGame(species) {
     diveCooldown: 0
   };
   score = 0;
+  level = 1;
   maxStamina = species.stamina;
   stamina = maxStamina;
   cameraX = 0;
   npcs = [];
-  for (let i = 0; i < 16; i++) {
-    spawnNpc();
+
+  // Level 1: Sparse start (~6 prey + 1 lake_trout hazard)
+  const level1Prey = ['zooplankton', 'midge_larvae', 'zooplankton', 'midge_larvae', 'bonneville_cisco', 'bear_lake_sculpin'];
+  for (const id of level1Prey) {
+    spawnNpcById(id);
   }
+  spawnNpcById('lake_trout');
 
   startOverlay.classList.add('hidden');
   gameoverOverlay.classList.add('hidden');
   hudEl.classList.remove('hidden');
   hudLakeEl.textContent = currentLake.name;
-  hudSpeciesEl.textContent = `${species.name} (${player.lengthInches} in)`;
+  hudSpeciesEl.textContent = species.name;
   state = 'playing';
   updateHud();
 }
 
-function spawnNpc() {
-  const pool = currentLake.speciesIds
-    .map((id) => SPECIES_REGISTRY[id])
-    .filter(Boolean);
-  const species = pool[Math.floor(Math.random() * pool.length)];
+function spawnNpcById(speciesId, lengthOverride = null) {
+  const species = SPECIES_REGISTRY[speciesId];
+  if (!species) return;
   const zone = getZoneById(species.preferredDepth);
   const fromLeft = Math.random() < 0.5;
   const minL = species.minLengthInches || 2;
   const maxL = species.maxLengthInches || 12;
-  const lengthInches = Number((minL + Math.random() * (maxL - minL)).toFixed(1));
+  const lengthInches =
+    lengthOverride !== null
+      ? lengthOverride
+      : Number((minL + Math.random() * (maxL - minL)).toFixed(1));
 
   npcs.push({
     species,
@@ -153,15 +202,47 @@ function spawnNpc() {
     vx: (fromLeft ? 1 : -1) * species.speed * (0.75 + Math.random() * 0.35),
     vy: (Math.random() - 0.5) * 0.4,
     facing: fromLeft ? 1 : -1,
-    aiState: 'patrol', // 'patrol' | 'telegraph' | 'lunge' | 'flee' | 'cooldown'
+    aiState: 'patrol',
     aiTimer: 0
   });
+}
+
+function spawnReplacementNpc(expiredNpc) {
+  // Keep prey vs hazard balance controlled by current level
+  if (expiredNpc.species.role === 'forage' || expiredNpc.species.id === 'bonneville_cisco' || expiredNpc.species.id === 'bear_lake_sculpin') {
+    const preyPool = ['zooplankton', 'midge_larvae', 'bonneville_cisco', 'bear_lake_sculpin'];
+    spawnNpcById(preyPool[Math.floor(Math.random() * preyPool.length)]);
+  } else {
+    spawnNpcById(expiredNpc.species.id);
+  }
+}
+
+function checkLevelUp() {
+  const nextThreshold = getNextLevelThreshold(level);
+  if (score >= nextThreshold) {
+    level++;
+    showLevelBanner(level);
+
+    // Escalate hazards without increasing prey cap
+    if (level === 2) {
+      spawnNpcById('lake_trout', 28.0);
+      spawnNpcById('white_pelican');
+    } else if (level === 3) {
+      spawnNpcById('downrigger_lure');
+      spawnNpcById('common_carp');
+    } else {
+      const hazards = ['lake_trout', 'white_pelican', 'downrigger_lure'];
+      spawnNpcById(hazards[Math.floor(Math.random() * hazards.length)]);
+    }
+  }
 }
 
 function updateHud() {
   if (!player) return;
   hudZoneEl.textContent = getZoneAtY(player.y).name;
-  hudScoreEl.textContent = `Score: ${score}`;
+  hudSizeEl.textContent = `Size: ${player.lengthInches.toFixed(1)} in`;
+  hudLevelEl.textContent = `LVL ${level}`;
+  hudScoreEl.textContent = `${score} / ${getNextLevelThreshold(level)} PTS`;
   const pct = Math.max(0, Math.min(100, (stamina / maxStamina) * 100));
   staminaFillEl.style.width = `${pct}%`;
 }
@@ -169,7 +250,7 @@ function updateHud() {
 function endGame(title, reason) {
   state = 'gameover';
   gameoverTitleEl.textContent = title;
-  gameoverSummaryEl.textContent = `${reason} Final Score: ${score}.`;
+  gameoverSummaryEl.textContent = `${reason} Level Reached: ${level} | Final Points: ${score} | Final Size: ${player.lengthInches.toFixed(1)} in.`;
   gameoverOverlay.classList.remove('hidden');
   updateHud();
 }
@@ -180,7 +261,7 @@ function performEatStrike() {
   stamina -= 6;
   player.x = Math.max(30, Math.min(WIDTH - 30, player.x + player.facing * 26));
 
-  const biteRange = getEntityDisplayWidth(player, player.species) * 0.65 + 24;
+  const biteRange = getEntityDisplayWidth(player, player.species) * 0.65 + 26;
   let closest = null;
   let closestDist = Infinity;
   for (const npc of npcs) {
@@ -204,9 +285,18 @@ function performEatStrike() {
     const pts = closest.species.points || 25;
     stamina = Math.min(maxStamina, stamina + gain);
     score += pts;
+
+    // Somatic growth capped at species maxLengthInches
+    const growth = Math.max(0.15, closest.lengthInches * 0.08);
+    player.lengthInches = Math.min(
+      player.species.maxLengthInches,
+      Number((player.lengthInches + growth).toFixed(2))
+    );
+
     npcs = npcs.filter((n) => n !== closest);
-    spawnNpc();
-    showFeedback(`Swallowed ${closest.species.name} (${closest.lengthInches} in)! +${gain} Stamina`);
+    spawnReplacementNpc(closest);
+    checkLevelUp();
+    showFeedback(`Swallowed ${closest.species.name} (${closest.lengthInches} in)! +${pts} PTS`);
   } else {
     showFeedback(`Too big to swallow! (${closest.lengthInches} in)`);
   }
@@ -220,7 +310,7 @@ function performChaseDisplay() {
 
   let scared = 0;
   for (const npc of npcs) {
-    if (npc.species.role === 'hazard') continue; // No effect on apex predators/lures
+    if (npc.species.role === 'hazard') continue;
     const d = Math.hypot(npc.x - player.x, npc.y - player.y);
     if (d < 190 && npc.lengthInches <= player.lengthInches * 1.15) {
       npc.aiState = 'flee';
@@ -267,15 +357,24 @@ function update() {
     dy *= 0.7071;
   }
 
-  const moving = dx !== 0 || dy !== 0;
-  const sprinting = moving && (keys.has('ShiftLeft') || keys.has('ShiftRight')) && stamina > 2;
+  // Merge virtual touch joystick if active
+  if (touchControls.enabled && (touchControls.vector.dx !== 0 || touchControls.vector.dy !== 0)) {
+    dx = touchControls.vector.dx;
+    dy = touchControls.vector.dy;
+  }
+
+  const moving = Math.hypot(dx, dy) > 0.05;
+  const sprinting =
+    moving &&
+    (keys.has('ShiftLeft') || keys.has('ShiftRight') || touchControls.vector.sprinting) &&
+    stamina > 2;
   const speedMult = sprinting ? 1.75 : 1.0;
 
   player.vx = dx * player.species.speed * speedMult;
   player.vy = dy * player.species.speed * speedMult;
   player.x = Math.max(30, Math.min(WIDTH - 30, player.x + player.vx));
   player.y = Math.max(30, Math.min(HEIGHT - 30, player.y + player.vy));
-  if (dx !== 0) player.facing = dx > 0 ? 1 : -1;
+  if (Math.abs(dx) > 0.05) player.facing = dx > 0 ? 1 : -1;
 
   if (player.strikeCooldown > 0) player.strikeCooldown--;
   if (player.chaseCooldown > 0) player.chaseCooldown--;
@@ -286,7 +385,7 @@ function update() {
   if (sprinting) {
     stamina -= 0.16;
   } else if (moving) {
-    stamina -= 0.025;
+    stamina -= 0.025 * Math.min(1, Math.hypot(dx, dy));
   } else {
     stamina = Math.min(maxStamina, stamina + 0.04);
   }
@@ -295,6 +394,8 @@ function update() {
     endGame('Out of Stamina!', `You ran out of energy as ${player.species.name}.`);
     return;
   }
+
+  const lungeLevelMult = 1 + (level - 1) * 0.06;
 
   for (let i = npcs.length - 1; i >= 0; i--) {
     const npc = npcs[i];
@@ -316,7 +417,7 @@ function update() {
         npc.aiState = 'lunge';
         npc.aiTimer = 26;
         const angle = Math.atan2(player.y - npc.y, player.x - npc.x);
-        const lungeSpeed = npc.species.speed * 2.2;
+        const lungeSpeed = npc.species.speed * 2.2 * lungeLevelMult;
         npc.vx = Math.cos(angle) * lungeSpeed;
         npc.vy = Math.sin(angle) * lungeSpeed;
         npc.facing = npc.vx >= 0 ? 1 : -1;
@@ -346,7 +447,7 @@ function update() {
 
     if (npc.x < -100 || npc.x > WIDTH + 100) {
       npcs.splice(i, 1);
-      spawnNpc();
+      spawnReplacementNpc(npc);
     }
   }
 
