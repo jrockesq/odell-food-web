@@ -36,8 +36,21 @@ const gameoverSummaryEl = document.getElementById('gameover-summary');
 const restartBtn = document.getElementById('restart-btn');
 const feedbackBannerEl = document.getElementById('feedback-banner');
 
-const WIDTH = 1366;
-const HEIGHT = 768;
+let WIDTH = 1366;
+let HEIGHT = 768;
+
+function resizeCanvas() {
+  const container = document.getElementById('game-container');
+  if (!container) return;
+  WIDTH = Math.max(320, container.clientWidth || 1366);
+  HEIGHT = Math.max(240, container.clientHeight || 768);
+  canvas.width = WIDTH;
+  canvas.height = HEIGHT;
+}
+
+window.addEventListener('resize', resizeCanvas);
+window.addEventListener('orientationchange', () => setTimeout(resizeCanvas, 60));
+resizeCanvas();
 
 const assetLoader = new AssetLoader();
 const keys = new Set();
@@ -363,7 +376,8 @@ function update() {
     dy = touchControls.vector.dy;
   }
 
-  const moving = Math.hypot(dx, dy) > 0.05;
+  const speedRatio = Math.hypot(dx, dy);
+  const moving = speedRatio > 0.05;
   const sprinting =
     moving &&
     (keys.has('ShiftLeft') || keys.has('ShiftRight') || touchControls.vector.sprinting) &&
@@ -383,11 +397,13 @@ function update() {
   cameraX += player.vx * 0.6 + 0.35;
 
   if (sprinting) {
-    stamina -= 0.16;
-  } else if (moving) {
-    stamina -= 0.025 * Math.min(1, Math.hypot(dx, dy));
+    stamina -= 0.14;
+  } else if (!moving) {
+    stamina = Math.min(maxStamina, stamina + 0.06);
+  } else if (speedRatio < 0.45) {
+    stamina = Math.min(maxStamina, stamina + 0.02);
   } else {
-    stamina = Math.min(maxStamina, stamina + 0.04);
+    stamina -= 0.014 * Math.min(1, speedRatio);
   }
 
   if (stamina <= 0) {

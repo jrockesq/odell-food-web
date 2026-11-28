@@ -81,7 +81,7 @@ export class TouchControls {
             this.vector = {
               dx: norm > 0 ? Math.cos(angle) * norm : 0,
               dy: norm > 0 ? Math.sin(angle) * norm : 0,
-              sprinting: dist > this.maxRadius * 0.8
+              sprinting: dist > this.maxRadius * 0.92
             };
 
             if (this.joystickKnob) {
