@@ -1,3 +1,5 @@
+const ASSET_VERSION = '2026-12-04';
+
 export class AssetLoader {
   constructor() {
     this.images = new Map();
@@ -25,7 +27,7 @@ export class AssetLoader {
           resolve();
         };
         const sep = path.includes('?') ? '&' : '?';
-        img.src = `${path}${sep}v=${Date.now()}`;
+        img.src = `${path}${sep}v=${ASSET_VERSION}`;
       });
 
     await Promise.all(uniquePaths.map(loadOne));
