@@ -217,10 +217,18 @@ function spawnNpcById(speciesId, lengthOverride = null, nearY = null) {
   const fromLeft = Math.random() < 0.5;
   const minL = species.minLengthInches || 2;
   const maxL = species.maxLengthInches || 12;
-  const lengthInches =
-    lengthOverride !== null
-      ? lengthOverride
-      : Number((minL + Math.random() * (maxL - minL)).toFixed(1));
+  let lengthInches = lengthOverride;
+  if (lengthInches === null) {
+    if (speciesId === 'common_carp') {
+      const band = Math.random();
+      if (band < 0.45) lengthInches = 5 + Math.random() * 5;
+      else if (band < 0.8) lengthInches = 12 + Math.random() * 6;
+      else lengthInches = 20 + Math.random() * 8;
+      lengthInches = Number(lengthInches.toFixed(1));
+    } else {
+      lengthInches = Number((minL + Math.random() * (maxL - minL)).toFixed(1));
+    }
+  }
 
   const spawnX =
     nearY !== null
@@ -356,7 +364,8 @@ function performEatStrike() {
     checkLevelUp();
     showFeedback(`Swallowed ${closest.species.name} (${closest.lengthInches} in)! +${starterPts} PTS`);
   } else {
-    showFeedback(`Too big to swallow! (${closest.lengthInches} in)`);
+    player.x = Math.max(30, Math.min(WORLD_WIDTH - 30, player.x - player.facing * 14));
+    showFeedback(`Too big! (${closest.lengthInches} in)`);
   }
 }
 
@@ -583,18 +592,31 @@ function render(timeMs) {
 
   const biteRange = player ? getBiteRange() : 0;
   for (const npc of npcs) {
-    if (
-      player &&
-      npc.lengthInches <= player.lengthInches * 0.48 &&
-      Math.hypot(npc.x - player.x, npc.y - player.y) < biteRange
-    ) {
-      ctx.save();
-      ctx.strokeStyle = 'rgba(94, 234, 212, 0.85)';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.arc(npc.x, npc.y, getEntityDisplayWidth(npc, npc.species) * 0.5 + 6, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.restore();
+    if (player) {
+      const dist = Math.hypot(npc.x - player.x, npc.y - player.y);
+      const radius = getEntityDisplayWidth(npc, npc.species) * 0.5 + 6;
+      const edible =
+        player.species.diet.includes(npc.species.id) &&
+        npc.lengthInches <= player.lengthInches * 0.48;
+      const lethal = canPredatorEatPlayer(npc);
+
+      if (edible && dist < biteRange) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(94, 234, 212, 0.85)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(npc.x, npc.y, radius, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      } else if (lethal && dist < 260) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(245, 158, 11, 0.75)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(npc.x, npc.y, radius, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
     }
     drawAnimatedEntity(ctx, npc, npc.species, assetLoader, timeMs);
   }

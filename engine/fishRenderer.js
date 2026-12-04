@@ -6,11 +6,8 @@ const GAIT_PARAMS = {
 };
 
 export function getEntityDisplayWidth(entity, species) {
-  const baseW = species.displayWidth || 100;
-  if (entity.lengthInches && species.defaultLengthInches) {
-    return baseW * (entity.lengthInches / species.defaultLengthInches);
-  }
-  return baseW * (species.renderScale || 1);
+  const inches = entity.lengthInches || species.defaultLengthInches || 10;
+  return Math.max(18, Math.round(inches * 7.5));
 }
 
 export function drawAnimatedEntity(ctx, entity, species, assetLoader, timeMs) {
