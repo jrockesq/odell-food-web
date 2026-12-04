@@ -338,6 +338,34 @@ body {
   background: #174366;
 }
 
+.species-card.locked {
+  opacity: 0.52;
+  cursor: not-allowed;
+  border-color: rgba(148, 163, 184, 0.35);
+}
+
+.species-card.locked:hover {
+  transform: none;
+  background: #123552;
+}
+
+.unlock-btn {
+  margin-top: 8px;
+  background: rgba(30, 58, 95, 0.9);
+  color: #bae6fd;
+  border: 1px solid #38bdf8;
+  border-radius: 999px;
+  padding: 8px 18px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  min-height: 44px;
+}
+
+.unlock-btn:hover {
+  background: rgba(37, 74, 122, 0.95);
+}
+
 .species-card h3 {
   font-size: 15px;
   margin-bottom: 4px;

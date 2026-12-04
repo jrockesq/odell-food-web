@@ -29,6 +29,7 @@ const startOverlay = document.getElementById('start-overlay');
 const lakeSelectEl = document.getElementById('lake-select');
 const lakeSubtitleEl = document.getElementById('lake-subtitle');
 const speciesCardsEl = document.getElementById('species-cards');
+const unlockAllBtn = document.getElementById('unlock-all-btn');
 
 const gameoverOverlay = document.getElementById('gameover-overlay');
 const gameoverTitleEl = document.getElementById('gameover-title');
@@ -141,19 +142,68 @@ function initLakeAndSpeciesUI() {
   renderSpeciesCards();
 }
 
+const UNLOCK_STORAGE_KEY = 'odell_bear_lake_unlocks';
+const STARTER_IDS = ['bear_lake_sculpin', 'bonneville_cisco', 'bonneville_whitefish'];
+
+function getUnlockedSet() {
+  try {
+    const raw = localStorage.getItem(UNLOCK_STORAGE_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return new Set([...STARTER_IDS, ...(Array.isArray(parsed) ? parsed : [])]);
+  } catch {
+    return new Set(STARTER_IDS);
+  }
+}
+
+function saveUnlocks(set) {
+  try {
+    localStorage.setItem(UNLOCK_STORAGE_KEY, JSON.stringify([...set]));
+  } catch {
+    // Ignore storage errors in private browsing
+  }
+}
+
+function unlockSpeciesIds(ids) {
+  const set = getUnlockedSet();
+  let changed = false;
+  for (const id of ids) {
+    if (!set.has(id)) {
+      set.add(id);
+      changed = true;
+    }
+  }
+  if (changed) saveUnlocks(set);
+  return changed;
+}
+
+unlockAllBtn?.addEventListener('click', () => {
+  unlockSpeciesIds(getPlayableSpecies().map((s) => s.id));
+  renderSpeciesCards();
+  showFeedback('All species unlocked (Teacher / Demo Mode)!');
+});
+
 function renderSpeciesCards() {
   speciesCardsEl.innerHTML = '';
+  const unlocked = getUnlockedSet();
   const playable = getPlayableSpecies().filter((sp) => currentLake.speciesIds.includes(sp.id));
 
   for (const sp of playable) {
+    const isUnlocked = unlocked.has(sp.id);
     const card = document.createElement('button');
-    card.className = 'species-card';
+    card.className = `species-card${isUnlocked ? '' : ' locked'}`;
+    const lockNote = isUnlocked
+      ? `<strong>Max Size:</strong> ${sp.maxLengthInches} in | <strong>Zone:</strong> ${getZoneById(sp.preferredDepth).name}`
+      : sp.tier === 'predator'
+        ? '🔒 Reach Level 3 on any Starter fish to unlock'
+        : '🔒 Reach Level 4 on Cutthroat or Rainbow Trout to unlock';
     card.innerHTML = `
-      <h3>${sp.name}</h3>
+      <h3>${isUnlocked ? '' : '🔒 '}${sp.name}</h3>
       <p>${sp.description}</p>
-      <p><strong>Max Size:</strong> ${sp.maxLengthInches} in | <strong>Zone:</strong> ${getZoneById(sp.preferredDepth).name}</p>
+      <p>${lockNote}</p>
     `;
-    card.addEventListener('click', () => startGame(sp));
+    if (isUnlocked) {
+      card.addEventListener('click', () => startGame(sp));
+    }
     speciesCardsEl.appendChild(card);
   }
 }
@@ -163,19 +213,25 @@ function startGame(species) {
   WORLD_HEIGHT = currentLake.worldHeight || 1800;
   const startZone = getZoneById(species.preferredDepth);
   const startLength = Math.min(7.0, species.defaultLengthInches);
+  const spawnRange = species.spawnDepthRange;
+  const spawnY = spawnRange
+    ? ((spawnRange[0] + spawnRange[1]) / 2) * WORLD_HEIGHT
+    : (startZone.yStart + startZone.yEnd) / 2;
 
   player = {
     species,
     lengthInches: startLength,
     x: WORLD_WIDTH * 0.5,
-    y: (startZone.yStart + startZone.yEnd) / 2,
+    y: spawnY,
     vx: 0,
     vy: 0,
     facing: 1,
     strikeCooldown: 0,
     chaseCooldown: 0,
     diveCooldown: 0,
-    stunFrames: 0
+    stunFrames: 0,
+    schooling: false,
+    camouflaged: false
   };
   score = 0;
   level = 1;
@@ -237,10 +293,13 @@ function spawnNpcById(speciesId, lengthOverride = null, nearY = null) {
       : fromLeft
         ? 40
         : WORLD_WIDTH - 40;
+  const range = species.preferredDepthRange;
+  const minY = range ? range[0] * WORLD_HEIGHT + 16 : zone.yStart + 36;
+  const maxY = range ? range[1] * WORLD_HEIGHT - 16 : zone.yEnd - 36;
   const spawnY =
     nearY !== null
-      ? Math.max(40, Math.min(WORLD_HEIGHT - 40, nearY + (Math.random() - 0.5) * 260))
-      : zone.yStart + 36 + Math.random() * Math.max(40, zone.yEnd - zone.yStart - 72);
+      ? Math.max(minY, Math.min(maxY, nearY + (Math.random() - 0.5) * 260))
+      : minY + Math.random() * Math.max(24, maxY - minY);
 
   npcs.push({
     species,
@@ -277,22 +336,44 @@ function spawnReplacementNpc(expiredNpc) {
   }
 }
 
+function countActiveSpecies(id) {
+  return npcs.filter((n) => n.species.id === id).length;
+}
+
 function checkLevelUp() {
   const nextThreshold = getNextLevelThreshold(level);
   if (score >= nextThreshold) {
     level++;
     showLevelBanner(level);
 
-    // Escalate hazards without increasing prey cap
+    // Trophic tier unlocks
+    if (level >= 3 && STARTER_IDS.includes(player.species.id)) {
+      if (unlockSpeciesIds(['bear_lake_cutthroat', 'rainbow_trout'])) {
+        showFeedback('Unlocked Bear Lake Cutthroat & Rainbow Trout!');
+      }
+    }
+    if (
+      level >= 4 &&
+      (player.species.id === 'bear_lake_cutthroat' || player.species.id === 'rainbow_trout')
+    ) {
+      if (unlockSpeciesIds(['lake_trout'])) {
+        showFeedback('Unlocked Apex Lake Trout (Mackinaw)!');
+      }
+    }
+
+    // Escalate hazards with strict caps (max 2 each for lake_trout and white_pelican)
     if (level === 2) {
-      spawnNpcById('lake_trout', 28.0);
-      spawnNpcById('white_pelican');
+      if (countActiveSpecies('lake_trout') < 2) spawnNpcById('lake_trout', 28.0);
+      if (countActiveSpecies('white_pelican') < 2) spawnNpcById('white_pelican');
     } else if (level === 3) {
       spawnNpcById('downrigger_lure');
       spawnNpcById('common_carp');
     } else {
       const hazards = ['lake_trout', 'white_pelican', 'downrigger_lure'];
-      spawnNpcById(hazards[Math.floor(Math.random() * hazards.length)]);
+      const pick = hazards[Math.floor(Math.random() * hazards.length)];
+      if (pick === 'downrigger_lure' || countActiveSpecies(pick) < 2) {
+        spawnNpcById(pick);
+      }
     }
   }
 }
@@ -300,7 +381,8 @@ function checkLevelUp() {
 function updateHud() {
   if (!player) return;
   hudZoneEl.textContent = getZoneAtY(player.y).name;
-  hudSizeEl.textContent = `Size: ${player.lengthInches.toFixed(1)} in`;
+  const gapeMax = (player.lengthInches * 0.48).toFixed(1);
+  hudSizeEl.textContent = `Length: ${player.lengthInches.toFixed(1)} in (Prey ≤ ${gapeMax} in)`;
   hudLevelEl.textContent = `LVL ${level}`;
   hudScoreEl.textContent = `${score} / ${getNextLevelThreshold(level)} PTS`;
   const pct = Math.max(0, Math.min(100, (stamina / maxStamina) * 100));
@@ -390,10 +472,13 @@ function performEatStrike() {
   const outcome = evaluateBiteOutcome(closest);
   if (outcome.status === 'edible') {
     const gain = closest.species.energyValue || 20;
-    const starterPts =
+    let starterPts =
       closest.species.id === 'bonneville_cisco' || closest.species.id === 'bear_lake_sculpin'
         ? 30
         : closest.species.points || 20;
+    if (player.schooling && closest.species.id === 'zooplankton') {
+      starterPts = Math.round(starterPts * 1.25);
+    }
     stamina = Math.min(maxStamina, stamina + gain);
     score += starterPts;
 
@@ -504,13 +589,27 @@ function update() {
     moving &&
     (keys.has('ShiftLeft') || keys.has('ShiftRight') || touchControls.vector.sprinting) &&
     stamina > 2;
-  const speedMult = sprinting ? 1.75 : 1.0;
+
+  // Baitfish mechanics: Cisco schooling & Sculpin benthic camouflage
+  player.schooling =
+    player.species.id === 'bonneville_cisco' &&
+    npcs.some(
+      (n) =>
+        n.species.id === 'bonneville_cisco' &&
+        Math.hypot(n.x - player.x, n.y - player.y) < 140
+    );
+  const speedMult = (sprinting ? 1.75 : 1.0) * (player.schooling ? 1.15 : 1.0);
 
   player.vx = dx * player.species.speed * speedMult;
   player.vy = dy * player.species.speed * speedMult;
   player.x = Math.max(30, Math.min(WORLD_WIDTH - 30, player.x + player.vx));
   player.y = Math.max(30, Math.min(WORLD_HEIGHT - 36, player.y + player.vy));
   if (Math.abs(dx) > 0.05) player.facing = dx > 0 ? 1 : -1;
+
+  player.camouflaged =
+    player.species.id === 'bear_lake_sculpin' &&
+    Math.hypot(player.vx, player.vy) < 0.8 &&
+    player.y / WORLD_HEIGHT > 0.8;
 
   if (player.strikeCooldown > 0) player.strikeCooldown--;
   if (player.chaseCooldown > 0) player.chaseCooldown--;
@@ -521,14 +620,15 @@ function update() {
   cameraX += (targetCamX - cameraX) * 0.12;
   cameraY += (targetCamY - cameraY) * 0.12;
 
+  const drainMult = player.schooling ? 0.65 : 1.0;
   if (sprinting) {
-    stamina -= 0.14;
+    stamina -= 0.14 * drainMult;
   } else if (!moving) {
     stamina = Math.min(maxStamina, stamina + 0.06);
   } else if (speedRatio < 0.45) {
     stamina = Math.min(maxStamina, stamina + 0.02);
   } else {
-    stamina -= 0.014 * Math.min(1, speedRatio);
+    stamina -= 0.014 * Math.min(1, speedRatio) * drainMult;
   }
 
   if (stamina <= 0) {
@@ -543,13 +643,14 @@ function update() {
     const distToPlayer = Math.hypot(player.x - npc.x, player.y - npc.y);
     const predator = canPredatorEatPlayer(npc);
 
+    const aggroRadius = player.camouflaged ? 85 : 220;
     if (npc.aiState === 'flee') {
       npc.aiTimer--;
       if (npc.aiTimer <= 0) npc.aiState = 'patrol';
     } else if (npc.aiState === 'cooldown') {
       npc.aiTimer--;
       if (npc.aiTimer <= 0) npc.aiState = 'patrol';
-    } else if (predator && npc.aiState === 'patrol' && distToPlayer < 220) {
+    } else if (predator && npc.aiState === 'patrol' && distToPlayer < aggroRadius) {
       npc.aiState = 'telegraph';
       npc.aiTimer = 30;
     } else if (npc.aiState === 'telegraph') {
@@ -585,6 +686,20 @@ function update() {
 
     npc.x += npc.vx;
     npc.y += npc.vy;
+
+    // Enforce strict NPC water-column zoning
+    const depthRange = npc.species.preferredDepthRange;
+    if (depthRange) {
+      const minY = depthRange[0] * WORLD_HEIGHT + 16;
+      const maxY = depthRange[1] * WORLD_HEIGHT - 16;
+      if (npc.y < minY) {
+        npc.y = minY;
+        npc.vy = Math.abs(npc.vy);
+      } else if (npc.y > maxY) {
+        npc.y = maxY;
+        npc.vy = -Math.abs(npc.vy);
+      }
+    }
 
     if (npc.x < -100 || npc.x > WORLD_WIDTH + 100) {
       npcs.splice(i, 1);
@@ -678,7 +793,10 @@ function render(timeMs) {
   }
 
   if (player) {
+    ctx.save();
+    if (player.camouflaged) ctx.globalAlpha = 0.55;
     drawAnimatedEntity(ctx, player, player.species, assetLoader, timeMs);
+    ctx.restore();
   }
   ctx.restore();
 
