@@ -174,7 +174,8 @@ function startGame(species) {
     facing: 1,
     strikeCooldown: 0,
     chaseCooldown: 0,
-    diveCooldown: 0
+    diveCooldown: 0,
+    stunFrames: 0
   };
   score = 0;
   level = 1;
@@ -318,8 +319,52 @@ function getBiteRange() {
   return getEntityDisplayWidth(player, player.species) * 1.35 + 36;
 }
 
+function evaluateBiteOutcome(target) {
+  const tid = target.species.id;
+  const pid = player.species.id;
+
+  // Trophic graduation: >12 in predators get zero energy from tiny zooplankton
+  if (
+    tid === 'zooplankton' &&
+    player.lengthInches > 12.0 &&
+    (pid === 'bear_lake_cutthroat' || pid === 'rainbow_trout' || pid === 'lake_trout')
+  ) {
+    return { status: 'tiny', reason: 'Too tiny — zero energy!' };
+  }
+
+  // Spiny / unpalatable spit-out checks
+  if (tid === 'bear_lake_sculpin') {
+    if (
+      pid === 'rainbow_trout' ||
+      (pid === 'bonneville_whitefish' && target.lengthInches >= 1.5) ||
+      (pid === 'bear_lake_cutthroat' && player.lengthInches < 18.0)
+    ) {
+      return { status: 'spiny', reason: target.species.rejectReason || 'Spiny! Spit out!' };
+    }
+  }
+
+  if (
+    tid === 'common_carp' &&
+    target.lengthInches > 7.0 &&
+    target.species.unpalatableTo?.includes(pid)
+  ) {
+    return { status: 'spiny', reason: target.species.rejectReason || 'Too muddy/bony! Spit out!' };
+  }
+
+  const effectiveLen = target.lengthInches * (target.species.gapeMultiplier || 1.0);
+  if (effectiveLen > player.lengthInches * 0.48) {
+    return { status: 'too_big', reason: `Too big! (${target.lengthInches} in)` };
+  }
+
+  if (player.species.diet.includes(tid)) {
+    return { status: 'edible', reason: '' };
+  }
+
+  return { status: 'too_big', reason: `${target.species.name} is not in your diet!` };
+}
+
 function performEatStrike() {
-  if (state !== 'playing' || !player || player.strikeCooldown > 0 || stamina < 6) return;
+  if (state !== 'playing' || !player || player.strikeCooldown > 0 || player.stunFrames > 0 || stamina < 6) return;
   player.strikeCooldown = 22;
   stamina -= 6;
   player.x = Math.max(30, Math.min(WORLD_WIDTH - 30, player.x + player.facing * 26));
@@ -342,8 +387,8 @@ function performEatStrike() {
     return;
   }
 
-  const gapeLimit = player.lengthInches * 0.48;
-  if (closest.lengthInches <= gapeLimit) {
+  const outcome = evaluateBiteOutcome(closest);
+  if (outcome.status === 'edible') {
     const gain = closest.species.energyValue || 20;
     const starterPts =
       closest.species.id === 'bonneville_cisco' || closest.species.id === 'bear_lake_sculpin'
@@ -352,7 +397,6 @@ function performEatStrike() {
     stamina = Math.min(maxStamina, stamina + gain);
     score += starterPts;
 
-    // Somatic growth capped at species maxLengthInches
     const growth = Math.max(0.15, closest.lengthInches * 0.08);
     player.lengthInches = Math.min(
       player.species.maxLengthInches,
@@ -363,9 +407,17 @@ function performEatStrike() {
     spawnReplacementNpc(closest);
     checkLevelUp();
     showFeedback(`Swallowed ${closest.species.name} (${closest.lengthInches} in)! +${starterPts} PTS`);
+  } else if (outcome.status === 'spiny') {
+    stamina = Math.max(1, stamina - 15);
+    score = Math.max(0, score - 5);
+    player.stunFrames = 33;
+    player.x = Math.max(30, Math.min(WORLD_WIDTH - 30, player.x - player.facing * 20));
+    showFeedback(outcome.reason);
+  } else if (outcome.status === 'tiny') {
+    showFeedback(outcome.reason);
   } else {
     player.x = Math.max(30, Math.min(WORLD_WIDTH - 30, player.x - player.facing * 14));
-    showFeedback(`Too big! (${closest.lengthInches} in)`);
+    showFeedback(outcome.reason);
   }
 }
 
@@ -438,6 +490,12 @@ function update() {
   if (touchControls.enabled && (touchControls.vector.dx !== 0 || touchControls.vector.dy !== 0)) {
     dx = touchControls.vector.dx;
     dy = touchControls.vector.dy;
+  }
+
+  if (player.stunFrames > 0) {
+    player.stunFrames--;
+    dx = 0;
+    dy = 0;
   }
 
   const speedRatio = Math.hypot(dx, dy);
@@ -595,9 +653,7 @@ function render(timeMs) {
     if (player) {
       const dist = Math.hypot(npc.x - player.x, npc.y - player.y);
       const radius = getEntityDisplayWidth(npc, npc.species) * 0.5 + 6;
-      const edible =
-        player.species.diet.includes(npc.species.id) &&
-        npc.lengthInches <= player.lengthInches * 0.48;
+      const edible = evaluateBiteOutcome(npc).status === 'edible';
       const lethal = canPredatorEatPlayer(npc);
 
       if (edible && dist < biteRange) {

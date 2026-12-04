@@ -7,7 +7,8 @@ const GAIT_PARAMS = {
 
 export function getEntityDisplayWidth(entity, species) {
   const inches = entity.lengthInches || species.defaultLengthInches || 10;
-  return Math.max(18, Math.round(inches * 7.5));
+  const minW = species.minDisplayWidth ?? 10;
+  return Math.max(minW, Math.round(inches * 7.5));
 }
 
 export function drawAnimatedEntity(ctx, entity, species, assetLoader, timeMs) {
