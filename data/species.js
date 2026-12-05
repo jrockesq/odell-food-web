@@ -12,10 +12,10 @@ export const SPECIES_REGISTRY = {
     preferredDepthRange: [0.78, 0.98],
     depthPath: [
       { minInches: 0, maxFeet: 25, floorScreens: 0.48, label: 'Shallow Cobble Margin (0–25 ft)' },
-      { minInches: 3.2, maxFeet: 70, floorScreens: 0.78, label: 'Gravel & Cobble Slope (0–70 ft)' },
-      { minInches: 4.2, maxFeet: 150, floorScreens: 1.35, label: 'Deep Profundal Cobble (0–150 ft)' },
-      { minInches: 5.2, maxFeet: 200, floorScreens: 1.85, label: 'Abyssal Silt & Cobble (0–200 ft)' }
+      { minInches: 4.2, maxFeet: 40, floorScreens: 0.65, label: 'Littoral Cobble Shelf (0–40 ft)' },
+      { minInches: 5.2, maxFeet: 55, floorScreens: 0.82, label: 'Lower Cobble Slope (0–55 ft)' }
     ],
+    unlocksNext: { id: 'bonneville_cisco', atInches: 6.0 },
     stamina: 90,
     speed: 3.2,
     minLengthInches: 2.5,
@@ -45,9 +45,11 @@ export const SPECIES_REGISTRY = {
     preferredDepthRange: [0.12, 0.68],
     depthPath: [
       { minInches: 0, maxFeet: 30, floorScreens: 0.5, label: 'Protected Bay Shallows (0–30 ft)' },
-      { minInches: 5.5, maxFeet: 80, floorScreens: 0.82, label: 'Upper Pelagic (0–80 ft)' },
-      { minInches: 8.5, maxFeet: 130, floorScreens: 1.2, label: 'Deep Pelagic Schooling Zone (0–130 ft)' }
+      { minInches: 5.5, maxFeet: 65, floorScreens: 0.78, label: 'Upper Pelagic (0–65 ft)' },
+      { minInches: 8.5, maxFeet: 95, floorScreens: 0.95, label: 'Mid-Pelagic Schooling Zone (0–95 ft)' }
     ],
+    unlockRequirement: 'Grow Bear Lake Sculpin to 6.0 in to unlock',
+    unlocksNext: { id: 'bonneville_whitefish', atInches: 9.5 },
     stamina: 100,
     speed: 4.3,
     minLengthInches: 4.0,
@@ -74,9 +76,11 @@ export const SPECIES_REGISTRY = {
     preferredDepthRange: [0.12, 0.68],
     depthPath: [
       { minInches: 0, maxFeet: 30, floorScreens: 0.5, label: 'Protected Bay Shallows (0–30 ft)' },
-      { minInches: 5.5, maxFeet: 80, floorScreens: 0.82, label: 'Upper Pelagic (0–80 ft)' },
-      { minInches: 8.5, maxFeet: 130, floorScreens: 1.2, label: 'Deep Pelagic Schooling Zone (0–130 ft)' }
+      { minInches: 6.0, maxFeet: 75, floorScreens: 0.8, label: 'Upper Pelagic (0–75 ft)' },
+      { minInches: 10.0, maxFeet: 125, floorScreens: 1.15, label: 'Deep Pelagic Slope (0–125 ft)' }
     ],
+    unlockRequirement: 'Grow Bonneville Cisco to 9.5 in to unlock',
+    unlocksNext: { id: 'rainbow_trout', atInches: 14.0 },
     stamina: 105,
     speed: 3.9,
     minLengthInches: 5.0,
@@ -108,6 +112,8 @@ export const SPECIES_REGISTRY = {
       { minInches: 12.5, maxFeet: 115, floorScreens: 1.05, label: 'Open Pelagic (0–115 ft)' },
       { minInches: 17.5, maxFeet: 165, floorScreens: 1.5, label: 'Thermocline Drop-Off (0–165 ft)' }
     ],
+    unlockRequirement: 'Grow Rainbow Trout to 18.0 in to unlock',
+    unlocksNext: { id: 'lake_trout', atInches: 22.0 },
     stamina: 115,
     speed: 4.5,
     minLengthInches: 6.0,
@@ -136,9 +142,11 @@ export const SPECIES_REGISTRY = {
     depthPath: [
       { minInches: 0, maxFeet: 25, floorScreens: 0.48, label: 'Nursery Shallows (0–25 ft)' },
       { minInches: 7.5, maxFeet: 60, floorScreens: 0.72, label: 'Littoral Weedline (0–60 ft)' },
-      { minInches: 12.5, maxFeet: 115, floorScreens: 1.05, label: 'Open Pelagic (0–115 ft)' },
-      { minInches: 17.5, maxFeet: 165, floorScreens: 1.5, label: 'Thermocline Drop-Off (0–165 ft)' }
+      { minInches: 12.0, maxFeet: 105, floorScreens: 0.98, label: 'Open Pelagic (0–105 ft)' },
+      { minInches: 16.0, maxFeet: 135, floorScreens: 1.22, label: 'Lower Pelagic (0–135 ft)' }
     ],
+    unlockRequirement: 'Grow Bonneville Whitefish to 14.0 in to unlock',
+    unlocksNext: { id: 'bear_lake_cutthroat', atInches: 18.0 },
     stamina: 110,
     speed: 4.2,
     minLengthInches: 6.0,
@@ -170,6 +178,7 @@ export const SPECIES_REGISTRY = {
       { minInches: 15.0, maxFeet: 145, floorScreens: 1.3, label: 'Upper Profundal (0–145 ft)' },
       { minInches: 21.0, maxFeet: 200, floorScreens: 1.85, label: 'Profundal & Abyssal Cobble (0–200 ft)' }
     ],
+    unlockRequirement: 'Grow Bear Lake Cutthroat to 22.0 in to unlock',
     stamina: 125,
     speed: 3.8,
     minLengthInches: 9.0,

@@ -15,7 +15,9 @@ const hudSizeEl = document.getElementById('hud-size');
 const hudLevelEl = document.getElementById('hud-level');
 const hudScoreEl = document.getElementById('hud-score');
 const staminaFillEl = document.getElementById('stamina-fill');
+const switchFishBtn = document.getElementById('switch-fish-btn');
 const touchToggleBtn = document.getElementById('touch-toggle-btn');
+const unlockBannerEl = document.getElementById('unlock-banner');
 
 const levelBannerEl = document.getElementById('level-banner');
 const levelBannerTitleEl = document.getElementById('level-banner-title');
@@ -72,6 +74,8 @@ let cameraX = 0;
 let cameraY = 0;
 let feedbackTimer = null;
 let levelBannerTimer = null;
+let unlockBannerTimer = null;
+let flashFrames = 0;
 
 const touchControls = new TouchControls({
   container: document.getElementById('touch-controls'),
@@ -187,7 +191,17 @@ function initLakeAndSpeciesUI() {
 }
 
 const UNLOCK_STORAGE_KEY = 'odell_bear_lake_unlocks';
-const STARTER_IDS = ['bear_lake_sculpin', 'bonneville_cisco', 'bonneville_whitefish'];
+const STARTER_IDS = ['bear_lake_sculpin'];
+
+function openSpeciesMenu() {
+  hudEl.classList.add('hidden');
+  gameoverOverlay.classList.add('hidden');
+  startOverlay.classList.remove('hidden');
+  renderSpeciesCards();
+  state = 'menu';
+}
+
+switchFishBtn?.addEventListener('click', openSpeciesMenu);
 
 function getUnlockedSet() {
   try {
@@ -237,9 +251,7 @@ function renderSpeciesCards() {
     card.className = `species-card${isUnlocked ? '' : ' locked'}`;
     const lockNote = isUnlocked
       ? `<strong>Max Size:</strong> ${sp.maxLengthInches} in | <strong>Zone:</strong> ${getZoneById(sp.preferredDepth).name}`
-      : sp.tier === 'predator'
-        ? '🔒 Reach Level 3 on any Starter fish to unlock'
-        : '🔒 Reach Level 4 on Cutthroat or Rainbow Trout to unlock';
+      : `🔒 ${sp.unlockRequirement || 'Grow previous species to unlock'}`;
     card.innerHTML = `
       <h3>${isUnlocked ? '' : '🔒 '}${sp.name}</h3>
       <p>${sp.description}</p>
@@ -317,6 +329,7 @@ function startGame(species) {
 
   startOverlay.classList.add('hidden');
   gameoverOverlay.classList.add('hidden');
+  switchFishBtn?.classList.add('hidden');
   hudEl.classList.remove('hidden');
   hudLakeEl.textContent = currentLake.name;
   hudSpeciesEl.textContent = species.name;
@@ -415,6 +428,19 @@ function countActiveSpecies(id) {
   return npcs.filter((n) => n.species.id === id).length;
 }
 
+function showUnlockAlert(speciesId) {
+  const unlockedSp = SPECIES_REGISTRY[speciesId];
+  if (!unlockedSp) return;
+  unlockBannerEl.textContent = `NEW FISH UNLOCKED: ${unlockedSp.name}! Keep growing or switch fish anytime`;
+  unlockBannerEl.classList.remove('hidden');
+  switchFishBtn?.classList.remove('hidden');
+  flashFrames = 14;
+  clearTimeout(unlockBannerTimer);
+  unlockBannerTimer = setTimeout(() => {
+    unlockBannerEl.classList.add('hidden');
+  }, 4200);
+}
+
 function checkLevelUp() {
   const milestone = getActiveDepthMilestone();
   if (player && milestone.index > player.depthMilestoneIndex) {
@@ -426,25 +452,18 @@ function checkLevelUp() {
     }
   }
 
+  // Sequential 1-by-1 trophic unlock ladder
+  const nextUnlock = player?.species.unlocksNext;
+  if (nextUnlock && player.lengthInches >= nextUnlock.atInches) {
+    if (unlockSpeciesIds([nextUnlock.id])) {
+      showUnlockAlert(nextUnlock.id);
+    }
+  }
+
   const nextThreshold = getNextLevelThreshold(level);
   if (score >= nextThreshold) {
     level++;
     showLevelBanner(level);
-
-    // Trophic tier unlocks
-    if (level >= 3 && STARTER_IDS.includes(player.species.id)) {
-      if (unlockSpeciesIds(['bear_lake_cutthroat', 'rainbow_trout'])) {
-        showFeedback('Unlocked Bear Lake Cutthroat & Rainbow Trout!');
-      }
-    }
-    if (
-      level >= 4 &&
-      (player.species.id === 'bear_lake_cutthroat' || player.species.id === 'rainbow_trout')
-    ) {
-      if (unlockSpeciesIds(['lake_trout'])) {
-        showFeedback('Unlocked Apex Lake Trout (Mackinaw)!');
-      }
-    }
 
     const allowed = getAllowedSpeciesForDepth(milestone.maxFeet);
     if (level === 2) {
@@ -467,8 +486,15 @@ function updateHud() {
   if (!player) return;
   const milestone = getActiveDepthMilestone();
   hudZoneEl.textContent = milestone.label;
-  const gapeMax = (player.lengthInches * 0.48).toFixed(1);
-  hudSizeEl.textContent = `Length: ${player.lengthInches.toFixed(1)} in (Prey ≤ ${gapeMax} in)`;
+  const nextUnlock = player.species.unlocksNext;
+  const unlockedSet = getUnlockedSet();
+  if (nextUnlock && !unlockedSet.has(nextUnlock.id)) {
+    const nextName = SPECIES_REGISTRY[nextUnlock.id]?.name || nextUnlock.id;
+    hudSizeEl.textContent = `Length: ${player.lengthInches.toFixed(1)} / ${nextUnlock.atInches.toFixed(1)} in (Next: ${nextName})`;
+  } else {
+    const gapeMax = (player.lengthInches * 0.48).toFixed(1);
+    hudSizeEl.textContent = `Length: ${player.lengthInches.toFixed(1)} in (Prey ≤ ${gapeMax} in)`;
+  }
   hudLevelEl.textContent = `LVL ${level}`;
   hudScoreEl.textContent = `${score} / ${getNextLevelThreshold(level)} PTS`;
   const pct = Math.max(0, Math.min(100, (stamina / maxStamina) * 100));
@@ -806,7 +832,47 @@ function update() {
   updateHud();
 }
 
-function drawBackground() {
+const lakebedTile = createPixelLakebedTile();
+
+function createPixelLakebedTile() {
+  const tile = document.createElement('canvas');
+  tile.width = 96;
+  tile.height = 144;
+  const tctx = tile.getContext('2d');
+  tctx.imageSmoothingEnabled = false;
+
+  // Solid dark layered sedimentary bedrock
+  const layers = ['#1b2226', '#161c20', '#12171b', '#0f1417'];
+  for (let y = 24; y < tile.height; y += 3) {
+    const idx = Math.min(layers.length - 1, Math.floor((y - 24) / 30));
+    tctx.fillStyle = layers[idx];
+    tctx.fillRect(0, y, tile.width, 3);
+  }
+
+  // Pixel-art cobble rocks & crevice shadows (3px blocks)
+  const rocks = [
+    { x: 0, y: 0, w: 30, h: 21, c: '#64748b', hi: '#94a3b8', sh: '#334155' },
+    { x: 30, y: 3, w: 27, h: 18, c: '#78716c', hi: '#a8a29e', sh: '#44403c' },
+    { x: 57, y: 0, w: 39, h: 24, c: '#57534e', hi: '#78716c', sh: '#292524' }
+  ];
+  for (const r of rocks) {
+    tctx.fillStyle = r.sh;
+    tctx.fillRect(r.x, r.y + 3, r.w, r.h);
+    tctx.fillStyle = r.c;
+    tctx.fillRect(r.x + 3, r.y + 3, r.w - 6, r.h - 6);
+    tctx.fillStyle = r.hi;
+    tctx.fillRect(r.x + 6, r.y + 3, r.w - 12, 3);
+  }
+
+  // Gravel/sand dithering
+  for (let x = 0; x < tile.width; x += 6) {
+    tctx.fillStyle = x % 12 === 0 ? '#475569' : '#292524';
+    tctx.fillRect(x, 24 + ((x * 7) % 18), 3, 3);
+  }
+  return tile;
+}
+
+function drawBackground(timeMs = 0) {
   for (const zone of currentLake.depthZones) {
     const yStart = zone.minNorm * WORLD_HEIGHT;
     const yEnd = zone.maxNorm * WORLD_HEIGHT;
@@ -817,21 +883,30 @@ function drawBackground() {
     ctx.fillRect(0, yStart, WORLD_WIDTH, yEnd - yStart);
   }
 
-  // Solid opaque sub-bottom sediment/bedrock gradient from currentFloorY to bottom
-  const subGrad = ctx.createLinearGradient(0, currentFloorY, 0, WORLD_HEIGHT);
-  subGrad.addColorStop(0, '#1b2226');
-  subGrad.addColorStop(1, '#0f1417');
-  ctx.fillStyle = subGrad;
-  ctx.fillRect(0, currentFloorY, WORLD_WIDTH, WORLD_HEIGHT - currentFloorY);
-
-  // Top crust: textured limestone cobble, gravel, and silt contour (currentFloorY to +26px)
-  const pebbleColors = ['#64748b', '#94a3b8', '#78716c', '#57534e'];
-  for (let x = 0; x < WORLD_WIDTH + 40; x += 36) {
-    ctx.fillStyle = pebbleColors[(x / 36) % pebbleColors.length];
-    ctx.beginPath();
-    ctx.ellipse(x, currentFloorY + 8, 22, 11, 0, 0, Math.PI * 2);
-    ctx.fill();
+  // Pixel-art textured lakebed substrate from currentFloorY to bottom
+  ctx.save();
+  ctx.imageSmoothingEnabled = false;
+  const startTileX = Math.floor(cameraX / lakebedTile.width) * lakebedTile.width;
+  for (let x = startTileX; x < cameraX + WIDTH + lakebedTile.width; x += lakebedTile.width) {
+    ctx.drawImage(lakebedTile, x, Math.round(currentFloorY));
+    if (currentFloorY + lakebedTile.height < WORLD_HEIGHT) {
+      ctx.fillStyle = '#0f1417';
+      ctx.fillRect(x, Math.round(currentFloorY + lakebedTile.height), lakebedTile.width, WORLD_HEIGHT - currentFloorY);
+    }
   }
+
+  // Subtle swaying pixel-art pondweed shoots in shallow water (maxFeet <= 50)
+  const milestone = getActiveDepthMilestone();
+  if (milestone.maxFeet <= 50) {
+    ctx.fillStyle = '#15803d';
+    for (let x = startTileX + 18; x < cameraX + WIDTH + 60; x += 108) {
+      const sway = Math.round(Math.sin(timeMs * 0.003 + x * 0.05) * 3);
+      for (let h = 0; h < 27; h += 3) {
+        ctx.fillRect(x + (h > 12 ? sway : 0), Math.round(currentFloorY - h - 3), 3, 3);
+      }
+    }
+  }
+  ctx.restore();
 
   // Subtle depth caption on the solid bottom substrate
   if (currentFloorY < WORLD_HEIGHT - 10) {
@@ -880,7 +955,7 @@ function drawDepthGauge() {
 function render(timeMs) {
   ctx.save();
   ctx.translate(-Math.round(cameraX), -Math.round(cameraY));
-  drawBackground();
+  drawBackground(timeMs);
 
   const biteRange = player ? getBiteRange() : 0;
   for (const npc of npcs) {
@@ -920,6 +995,14 @@ function render(timeMs) {
   ctx.restore();
 
   drawDepthGauge();
+
+  if (flashFrames > 0) {
+    flashFrames--;
+    ctx.save();
+    ctx.fillStyle = `rgba(251, 191, 36, ${flashFrames * 0.025})`;
+    ctx.fillRect(0, 0, WIDTH, HEIGHT);
+    ctx.restore();
+  }
 }
 
 function loop(timeMs) {
@@ -953,6 +1036,7 @@ window.addEventListener('keydown', (e) => {
     e.preventDefault();
     performChaseDisplay();
   } else if (e.code === 'KeyQ' || e.code === 'KeyF') performDiveDeep();
+  else if (e.code === 'KeyM' && state === 'playing') openSpeciesMenu();
 });
 
 window.addEventListener('keyup', (e) => keys.delete(e.code));
