@@ -314,17 +314,23 @@ function spawnNpcById(speciesId, lengthOverride = null, nearY = null) {
       : fromLeft
         ? 40
         : WORLD_WIDTH - 40;
-  const range = species.preferredDepthRange;
-  const minY = range ? range[0] * WORLD_HEIGHT + 16 : zone.minNorm * WORLD_HEIGHT + 24;
-  const maxY = Math.min(
-    currentFloorY - 24,
-    range ? range[1] * WORLD_HEIGHT - 16 : zone.maxNorm * WORLD_HEIGHT - 24
-  );
-  const safeMaxY = Math.max(minY + 12, maxY);
-  const spawnY =
-    nearY !== null
-      ? Math.max(minY, Math.min(safeMaxY, nearY + (Math.random() - 0.5) * 220))
-      : minY + Math.random() * Math.max(12, safeMaxY - minY);
+  let spawnY;
+  if (speciesId === 'midge_larvae') {
+    spawnY = currentFloorY - 18 + Math.random() * 12;
+  } else {
+    const range = species.preferredDepthRange;
+    const minY = Math.max(24, range ? range[0] * WORLD_HEIGHT + 16 : zone.minNorm * WORLD_HEIGHT + 24);
+    const maxY = Math.min(
+      currentFloorY - 30,
+      range ? range[1] * WORLD_HEIGHT - 16 : zone.maxNorm * WORLD_HEIGHT - 24
+    );
+    const safeMaxY = Math.max(minY + 12, maxY);
+    spawnY =
+      nearY !== null
+        ? Math.max(minY, Math.min(safeMaxY, nearY + (Math.random() - 0.5) * 220))
+        : minY + Math.random() * Math.max(12, safeMaxY - minY);
+    spawnY = Math.min(currentFloorY - 30, Math.max(24, spawnY));
+  }
 
   npcs.push({
     species,
@@ -716,18 +722,19 @@ function update() {
     npc.x += npc.vx;
     npc.y += npc.vy;
 
-    // Enforce strict NPC water-column zoning
+    // Enforce strict NPC water-column zoning & never allow swimming below active lakebed
     const depthRange = npc.species.preferredDepthRange;
-    if (depthRange) {
-      const minY = depthRange[0] * WORLD_HEIGHT + 16;
-      const maxY = depthRange[1] * WORLD_HEIGHT - 16;
-      if (npc.y < minY) {
-        npc.y = minY;
-        npc.vy = Math.abs(npc.vy);
-      } else if (npc.y > maxY) {
-        npc.y = maxY;
-        npc.vy = -Math.abs(npc.vy);
-      }
+    const minY = depthRange ? depthRange[0] * WORLD_HEIGHT + 16 : 24;
+    const maxY = Math.min(
+      currentFloorY - 10,
+      depthRange ? depthRange[1] * WORLD_HEIGHT - 16 : currentFloorY - 10
+    );
+    if (npc.y < minY) {
+      npc.y = minY;
+      npc.vy = Math.abs(npc.vy);
+    } else if (npc.y > maxY) {
+      npc.y = maxY;
+      npc.vy = -Math.abs(npc.vy);
     }
 
     if (npc.x < -100 || npc.x > WORLD_WIDTH + 100) {
@@ -750,25 +757,34 @@ function drawBackground() {
     ctx.fillRect(0, yStart, WORLD_WIDTH, yEnd - yStart);
   }
 
-  // Dynamic cobble/gravel lakebed at currentFloorY
-  ctx.fillStyle = '#0f293d';
-  for (let x = 0; x < WORLD_WIDTH + 80; x += 80) {
+  // Solid opaque sub-bottom sediment/bedrock gradient from currentFloorY to bottom
+  const subGrad = ctx.createLinearGradient(0, currentFloorY, 0, WORLD_HEIGHT);
+  subGrad.addColorStop(0, '#1b2226');
+  subGrad.addColorStop(1, '#0f1417');
+  ctx.fillStyle = subGrad;
+  ctx.fillRect(0, currentFloorY, WORLD_WIDTH, WORLD_HEIGHT - currentFloorY);
+
+  // Top crust: textured limestone cobble, gravel, and silt contour (currentFloorY to +26px)
+  const pebbleColors = ['#64748b', '#94a3b8', '#78716c', '#57534e'];
+  for (let x = 0; x < WORLD_WIDTH + 40; x += 36) {
+    ctx.fillStyle = pebbleColors[(x / 36) % pebbleColors.length];
     ctx.beginPath();
-    ctx.ellipse(x, currentFloorY - 6, 42, 16, 0, 0, Math.PI * 2);
+    ctx.ellipse(x, currentFloorY + 8, 22, 11, 0, 0, Math.PI * 2);
     ctx.fill();
   }
 
-  // Shaded Deep Drop-Off below currentFloorY
+  // Subtle depth caption on the solid bottom substrate
   if (currentFloorY < WORLD_HEIGHT - 10) {
-    ctx.fillStyle = 'rgba(2, 8, 16, 0.72)';
-    ctx.fillRect(0, currentFloorY, WORLD_WIDTH, WORLD_HEIGHT - currentFloorY);
-    ctx.fillStyle = 'rgba(148, 163, 184, 0.85)';
-    ctx.font = '700 15px system-ui, sans-serif';
+    const maxFeet = currentLake.maxDepthFeet || 200;
+    const shelfFeet = Math.round((currentFloorY / Math.max(1, WORLD_HEIGHT)) * maxFeet);
+    const nextFeet = Math.round((getTargetFloorY(level + 1) / Math.max(1, WORLD_HEIGHT)) * maxFeet);
+    ctx.fillStyle = 'rgba(203, 213, 225, 0.85)';
+    ctx.font = '700 14px system-ui, sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText(
-      `Deep Drop-Off — Reach Level ${level + 1} to Descend`,
+      `Lakebed Shelf: ${shelfFeet} ft • Grow to Level ${level + 1} to descend to ${nextFeet} ft`,
       cameraX + WIDTH / 2,
-      currentFloorY + 34
+      currentFloorY + 42
     );
   }
 }
@@ -790,7 +806,8 @@ function drawDepthGauge() {
   ctx.fill();
   ctx.stroke();
 
-  const markerY = gaugeTop + 10 + (player.y / Math.max(1, WORLD_HEIGHT)) * (gaugeH - 20);
+  const rawMarkerY = gaugeTop + 10 + (player.y / Math.max(1, WORLD_HEIGHT)) * (gaugeH - 32);
+  const markerY = Math.max(gaugeTop + 10, Math.min(gaugeTop + gaugeH - 22, rawMarkerY));
   ctx.fillStyle = '#5eead4';
   ctx.beginPath();
   ctx.arc(gaugeX + 23, markerY, 5, 0, Math.PI * 2);
