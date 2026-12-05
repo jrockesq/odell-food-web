@@ -496,7 +496,8 @@ function spawnNpcById(speciesId, lengthOverride = null, nearY = null) {
     vy: (Math.random() - 0.5) * 0.4,
     facing: fromLeft ? 1 : -1,
     aiState: 'patrol',
-    aiTimer: 0
+    aiTimer: 0,
+    turnCooldown: 0
   });
 }
 
@@ -1110,9 +1111,14 @@ function update() {
         npc.aiTimer = 26;
         const angle = Math.atan2(player.y - npc.y, player.x - npc.x);
         const lungeSpeed = npc.species.speed * 2.2 * lungeLevelMult;
-        npc.vx = Math.cos(angle) * lungeSpeed;
-        npc.vy = Math.sin(angle) * lungeSpeed;
-        npc.facing = npc.vx >= 0 ? 1 : -1;
+        const newVx = Math.cos(angle) * lungeSpeed;
+        const newFacing = newVx >= 0 ? 1 : -1;
+        if (newFacing !== npc.facing && (npc.turnCooldown || 0) <= 0) {
+          npc.facing = newFacing;
+          npc.turnCooldown = 24;
+        }
+        npc.vx = newVx;
+        npc.vy = Math.sin(angle) * lungeSpeed * 0.65;
       }
     } else if (npc.aiState === 'lunge') {
       npc.aiTimer--;
@@ -1134,27 +1140,30 @@ function update() {
       }
     }
 
+    if (npc.turnCooldown > 0) npc.turnCooldown--;
     npc.x += npc.vx;
     npc.y += npc.vy;
 
-    // Enforce strict NPC water-column zoning & never allow swimming below active lakebed
+    // Enforce strict NPC water-column zoning without vertical bounce strobing
     let minY;
     let maxY;
     if (npc.species.id === 'midge_larvae' || npc.species.id === 'signal_crayfish') {
       minY = currentFloorY - 40;
       maxY = currentFloorY - 22;
     } else {
-      const floorLimit = currentFloorY - Math.max(28, getEntityDisplayWidth(npc, npc.species) * 0.3);
+      const drawH = getEntityDisplayHeight(npc, npc.species, assetLoader);
+      const floorLimit = currentFloorY - Math.max(24, drawH * 0.48);
       const depthRange = npc.species.preferredDepthRange;
       minY = depthRange ? depthRange[0] * WORLD_HEIGHT + 16 : 24;
       maxY = Math.min(floorLimit, depthRange ? depthRange[1] * WORLD_HEIGHT - 16 : floorLimit);
     }
+    const safeMaxY = Math.max(minY + 4, maxY);
     if (npc.y < minY) {
       npc.y = minY;
-      npc.vy = Math.abs(npc.vy);
-    } else if (npc.y > maxY) {
-      npc.y = maxY;
-      npc.vy = -Math.abs(npc.vy);
+      if (npc.vy < 0) npc.vy = 0;
+    } else if (npc.y > safeMaxY) {
+      npc.y = safeMaxY;
+      if (npc.vy > 0) npc.vy = 0;
     }
 
     if (npc.x < -100 || npc.x > WORLD_WIDTH + 100) {
@@ -1280,14 +1289,11 @@ function drawBackground(timeMs = 0) {
         : milestone.maxFeet >= 150
           ? 'Profundal / Abyssal Floor'
           : 'Sandy Lakebed';
-    const nextText =
-      currentLake.id === 'blackfoot_reservoir'
-        ? milestone.next
-          ? ` • Reach ${milestone.next.maxFeet} ft next`
-          : ''
-        : milestone.next
-          ? ` • Grow to ${milestone.next.minInches} in to descend`
-          : '';
+    const nextText = milestone.next
+      ? milestone.next.minInches
+        ? ` • Grow to ${milestone.next.minInches} in to descend`
+        : ` • Reach Level ${milestone.next.level} (${milestone.next.maxFeet} ft)`
+      : '';
     const caption = `${floorLabel}: ${milestone.maxFeet} ft${nextText}`;
     ctx.fillStyle = 'rgba(241, 236, 225, 0.9)';
     ctx.font = '700 14px system-ui, sans-serif';
@@ -1323,7 +1329,8 @@ function drawDepthGauge() {
   ctx.fillStyle = '#f0f9ff';
   ctx.font = '700 11px system-ui, sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText(`${currentFeet} ft`, gaugeX + 23, gaugeTop + gaugeH - 6);
+  ctx.fillText(`${currentFeet} ft`, gaugeX + 23, markerY - 8);
+  ctx.fillText(`${milestone.maxFeet} ft`, gaugeX + 23, gaugeTop + gaugeH - 6);
   ctx.restore();
 }
 
@@ -1336,7 +1343,7 @@ function render(timeMs) {
   for (const npc of npcs) {
     if (player) {
       const dist = Math.hypot(npc.x - player.x, npc.y - player.y);
-      const radius = getEntityDisplayWidth(npc, npc.species) * 0.5 + 6;
+      const radius = Math.min(95, getEntityDisplayWidth(npc, npc.species) * 0.45 + 6);
       const edible = evaluateBiteOutcome(npc).status === 'edible';
       const lethal = !npc.species.isLure && canPredatorEatPlayer(npc);
 
@@ -1350,7 +1357,7 @@ function render(timeMs) {
         ctx.restore();
       } else if (lethal && dist < 260) {
         ctx.save();
-        ctx.strokeStyle = 'rgba(245, 158, 11, 0.75)';
+        ctx.strokeStyle = 'rgba(245, 158, 11, 0.35)';
         ctx.lineWidth = 2;
         ctx.beginPath();
         ctx.arc(npc.x, npc.y, radius, 0, Math.PI * 2);
@@ -1358,12 +1365,13 @@ function render(timeMs) {
         ctx.restore();
       }
     }
+    ctx.globalAlpha = 1.0;
     drawAnimatedEntity(ctx, npc, npc.species, assetLoader, timeMs);
   }
 
   if (player) {
     ctx.save();
-    if (player.camouflaged) ctx.globalAlpha = 0.55;
+    ctx.globalAlpha = player.camouflaged ? 0.88 : 1.0;
     drawAnimatedEntity(ctx, player, player.species, assetLoader, timeMs);
     ctx.restore();
   }

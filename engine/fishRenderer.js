@@ -55,14 +55,14 @@ function drawSingleEntity(ctx, entity, species, assetLoader, timeMs, x, y) {
   const displayWidth = getEntityDisplayWidth(entity, species);
 
   ctx.save();
-  ctx.globalAlpha = entity.camouflaged ? 0.55 : 1.0;
+  ctx.globalAlpha = entity.camouflaged ? 0.88 : 1.0;
   ctx.translate(Math.round(x), Math.round(y));
 
   if (entity.aiState === 'telegraph') {
-    ctx.strokeStyle = 'rgba(248, 113, 113, 0.75)';
+    ctx.strokeStyle = 'rgba(248, 113, 113, 0.35)';
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.arc(0, 0, displayWidth * 0.45, 0, Math.PI * 2);
+    ctx.arc(0, 0, Math.min(95, displayWidth * 0.45), 0, Math.PI * 2);
     ctx.stroke();
   }
 
