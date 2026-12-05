@@ -534,15 +534,23 @@ function maintainTrophicForage() {
     });
   }
 
-  if (currentLake.id === 'blackfoot_reservoir') {
-    while (countActiveSpecies('utah_chub') < 4) {
-      spawnNpcById('utah_chub', Number((4.0 + Math.random() * 4.5).toFixed(1)));
+  if (currentLake.id === 'blackfoot_reservoir' || currentLake.id === 'snake_river') {
+    while (countActiveSpecies('utah_chub') < 5) {
+      spawnNpcById('utah_chub', Number((4.5 + Math.random() * 4.5).toFixed(1)));
     }
     while (countActiveSpecies('signal_crayfish') < 4) {
       spawnNpcById('signal_crayfish');
     }
-    while (countActiveSpecies('common_carp') < 2) {
-      spawnNpcById('common_carp', Number((4.5 + Math.random() * 3.0).toFixed(1)));
+    while (countActiveSpecies('common_carp') < 3) {
+      spawnNpcById('common_carp', Number((4.5 + Math.random() * 4.0).toFixed(1)));
+    }
+    if (player.lengthInches >= 12.0) {
+      while (countActiveSpecies('rainbow_trout') < 2) {
+        spawnNpcById('rainbow_trout', Number((4.5 + Math.random() * 3.5).toFixed(1)));
+      }
+      if (currentLake.speciesIds.includes('rapala_lure') && countActiveSpecies('rapala_lure') < 1) {
+        spawnNpcById('rapala_lure');
+      }
     }
     return;
   }
@@ -556,6 +564,9 @@ function maintainTrophicForage() {
     }
     while (countActiveSpecies('bonneville_whitefish') < 2) {
       spawnNpcById('bonneville_whitefish', Number((5.0 + Math.random() * 3.5).toFixed(1)));
+    }
+    if (player.lengthInches >= 11.0 && countActiveSpecies('rapala_lure') < 1) {
+      spawnNpcById('rapala_lure');
     }
   }
 }
@@ -756,6 +767,13 @@ function performEatStrike() {
     endGame('Hooked!', `You struck a ${closest.species.name} and got reeled in!`);
     return;
   }
+  if (closest.species.id === 'rapala_lure') {
+    endGame(
+      'Hooked!',
+      'Hooked on a Rainbow-Pattern Rapala Crankbait! Watch for the diving lip, treble hooks, and stiff crankbait wobble.'
+    );
+    return;
+  }
 
   const outcome = evaluateBiteOutcome(closest);
   if (outcome.status === 'edible') {
@@ -770,7 +788,10 @@ function performEatStrike() {
     stamina = Math.min(maxStamina, stamina + gain);
     score += starterPts;
 
-    const growth = Math.max(0.15, closest.lengthInches * 0.08);
+    const growth =
+      closest.lengthInches >= 4.0
+        ? Math.max(0.45, closest.lengthInches * 0.14)
+        : Math.max(0.15, closest.lengthInches * 0.08);
     player.lengthInches = Math.min(
       player.species.maxLengthInches,
       Number((player.lengthInches + growth).toFixed(2))
@@ -825,8 +846,8 @@ function performDiveDeep() {
 }
 
 function canPredatorEatPlayer(npc) {
-  if (npc.species.id === 'downrigger_lure') {
-    return player.species.threats.includes('downrigger_lure');
+  if (npc.species.id === 'downrigger_lure' || npc.species.id === 'rapala_lure') {
+    return false;
   }
   if (npc.species.id === 'white_pelican' || npc.species.id === 'osprey') {
     return player.y < 240 && player.lengthInches >= (npc.species.minPreyInches || 6.5);
@@ -901,7 +922,8 @@ function update() {
 
   currentFloorY += (targetFloorY - currentFloorY) * 0.04;
 
-  player.vx = dx * player.species.speed * speedMult;
+  const currentDrift = currentLake.id === 'snake_river' ? -0.25 : 0;
+  player.vx = dx * player.species.speed * speedMult + currentDrift;
   player.vy = dy * player.species.speed * speedMult;
   const playerHalfH = getEntityDisplayHeight(player, player.species, assetLoader) * 0.5;
   player.x = Math.max(30, Math.min(WORLD_WIDTH - 30, player.x + player.vx));
@@ -1049,6 +1071,19 @@ function getLakebedTile() {
       tctx.fillStyle = x % 24 === 0 ? '#4b5563' : '#374151';
       tctx.fillRect(x, 3 + ((x * 5) % 9), 6, 3);
     }
+  } else if (theme === 'river_cobble') {
+    for (let y = 0; y < tile.height; y += 3) {
+      if (y < 18) tctx.fillStyle = '#475569';
+      else if (y < 42) tctx.fillStyle = '#334155';
+      else tctx.fillStyle = '#1e293b';
+      tctx.fillRect(0, y, tile.width, 3);
+    }
+    for (let x = 0; x < tile.width; x += 24) {
+      tctx.fillStyle = '#64748b';
+      tctx.fillRect(x + 3, 0, 18, 12);
+      tctx.fillStyle = '#94a3b8';
+      tctx.fillRect(x + 6, 0, 12, 3);
+    }
   } else {
     for (let y = 0; y < tile.height; y += 3) {
       if (y < 12) tctx.fillStyle = '#c4b189';
@@ -1183,7 +1218,7 @@ function render(timeMs) {
       const dist = Math.hypot(npc.x - player.x, npc.y - player.y);
       const radius = getEntityDisplayWidth(npc, npc.species) * 0.5 + 6;
       const edible = evaluateBiteOutcome(npc).status === 'edible';
-      const lethal = canPredatorEatPlayer(npc);
+      const lethal = !npc.species.isLure && canPredatorEatPlayer(npc);
 
       if (edible && dist < biteRange) {
         ctx.save();

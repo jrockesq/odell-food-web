@@ -2,7 +2,8 @@ const GAIT_PARAMS = {
   hop: { freq: 0.012, amp: 2.2, bankFactor: 0.04 },
   dart: { freq: 0.018, amp: 3.0, bankFactor: 0.06 },
   undulate: { freq: 0.011, amp: 4.0, bankFactor: 0.05 },
-  cruise: { freq: 0.007, amp: 2.5, bankFactor: 0.03 }
+  cruise: { freq: 0.007, amp: 2.5, bankFactor: 0.03 },
+  crankbait: { freq: 0.025, amp: 0, bankFactor: 0.02 }
 };
 
 export function getEntityDisplayWidth(entity, species) {
@@ -65,7 +66,19 @@ function drawSingleEntity(ctx, entity, species, assetLoader, timeMs, x, y) {
   }
 
   ctx.scale(facing, 1);
-  ctx.rotate(bankAngle);
+  if (species.swimGait === 'crankbait') {
+    // Subtle translucent monofilament line rising toward surface from nose ring
+    ctx.strokeStyle = 'rgba(226, 232, 240, 0.32)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(displayWidth * 0.45, -2);
+    ctx.lineTo(displayWidth * 0.45 - 90, -240);
+    ctx.stroke();
+    // Rigid crankbait nose-wiggle instead of smooth tail propulsion
+    ctx.rotate(Math.sin(timeMs * 0.025) * 0.11);
+  } else {
+    ctx.rotate(bankAngle);
+  }
 
   if (img && img.naturalWidth > 0) {
     ctx.imageSmoothingEnabled = false;
