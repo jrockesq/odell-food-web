@@ -135,7 +135,7 @@ export const SPECIES_REGISTRY = {
     preferredDepth: 'profundal',
     spawnDepthRange: [0.35, 0.55],
     depthShiftPerLevel: 0.12,
-    preferredDepthRange: [0.65, 0.96],
+    preferredDepthRange: [0.52, 0.80],
     stamina: 125,
     speed: 3.8,
     minLengthInches: 9.0,

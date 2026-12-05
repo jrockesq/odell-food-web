@@ -325,12 +325,12 @@ function spawnNpcById(speciesId, lengthOverride = null, nearY = null) {
         : WORLD_WIDTH - 40;
   let spawnY;
   if (speciesId === 'midge_larvae') {
-    spawnY = currentFloorY - 18 + Math.random() * 12;
+    spawnY = currentFloorY - 40 + Math.random() * 18;
   } else {
     const range = species.preferredDepthRange;
     const minY = Math.max(24, range ? range[0] * WORLD_HEIGHT + 16 : zone.minNorm * WORLD_HEIGHT + 24);
     const maxY = Math.min(
-      currentFloorY - 30,
+      currentFloorY - 32,
       range ? range[1] * WORLD_HEIGHT - 16 : zone.maxNorm * WORLD_HEIGHT - 24
     );
     const safeMaxY = Math.max(minY + 12, maxY);
@@ -338,7 +338,7 @@ function spawnNpcById(speciesId, lengthOverride = null, nearY = null) {
       nearY !== null
         ? Math.max(minY, Math.min(safeMaxY, nearY + (Math.random() - 0.5) * 220))
         : minY + Math.random() * Math.max(12, safeMaxY - minY);
-    spawnY = Math.min(currentFloorY - 30, Math.max(24, spawnY));
+    spawnY = Math.min(currentFloorY - 32, Math.max(24, spawnY));
   }
 
   npcs.push({
@@ -652,7 +652,7 @@ function update() {
   player.vy = dy * player.species.speed * speedMult;
   const playerHalfH = getEntityDisplayHeight(player, player.species, assetLoader) * 0.5;
   player.x = Math.max(30, Math.min(WORLD_WIDTH - 30, player.x + player.vx));
-  player.y = Math.max(30, Math.min(currentFloorY - playerHalfH - 6, player.y + player.vy));
+  player.y = Math.max(30, Math.min(currentFloorY - Math.max(18, playerHalfH) - 4, player.y + player.vy));
   if (Math.abs(dx) > 0.05) player.facing = dx > 0 ? 1 : -1;
 
   player.camouflaged =
@@ -738,14 +738,17 @@ function update() {
     npc.y += npc.vy;
 
     // Enforce strict NPC water-column zoning & never allow swimming below active lakebed
-    const npcHalfH = getEntityDisplayHeight(npc, npc.species, assetLoader) * 0.5;
-    const floorClearance = npc.species.id === 'midge_larvae' ? 2 : 6;
-    const depthRange = npc.species.preferredDepthRange;
-    const minY = depthRange ? depthRange[0] * WORLD_HEIGHT + 16 : 24;
-    const maxY = Math.min(
-      currentFloorY - npcHalfH - floorClearance,
-      depthRange ? depthRange[1] * WORLD_HEIGHT - 16 : currentFloorY - npcHalfH - floorClearance
-    );
+    let minY;
+    let maxY;
+    if (npc.species.id === 'midge_larvae') {
+      minY = currentFloorY - 40;
+      maxY = currentFloorY - 22;
+    } else {
+      const floorLimit = currentFloorY - Math.max(28, getEntityDisplayWidth(npc, npc.species) * 0.3);
+      const depthRange = npc.species.preferredDepthRange;
+      minY = depthRange ? depthRange[0] * WORLD_HEIGHT + 16 : 24;
+      maxY = Math.min(floorLimit, depthRange ? depthRange[1] * WORLD_HEIGHT - 16 : floorLimit);
+    }
     if (npc.y < minY) {
       npc.y = minY;
       npc.vy = Math.abs(npc.vy);
