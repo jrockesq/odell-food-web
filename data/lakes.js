@@ -6,11 +6,11 @@ export const LAKE_REGISTRY = {
     unlockStorageKey: 'odell_bear_lake_unlocks_v2',
     starterIds: ['bear_lake_sculpin', 'bear_lake_whitefish'],
     unlockChain: {
-      bear_lake_sculpin: { id: 'bonneville_cisco', atInches: 6.0 },
-      bonneville_cisco: { id: 'bonneville_whitefish', atInches: 9.5 },
-      bonneville_whitefish: { id: 'rainbow_trout', atInches: 14.0 },
-      rainbow_trout: { id: 'bear_lake_cutthroat', atInches: 18.0 },
-      bear_lake_cutthroat: { id: 'lake_trout', atInches: 22.0 }
+      bear_lake_sculpin: { nextSpeciesId: 'bonneville_cisco', unlockInches: 6.0 },
+      bonneville_cisco: { nextSpeciesId: 'bonneville_whitefish', unlockInches: 9.5 },
+      bonneville_whitefish: { nextSpeciesId: 'rainbow_trout', unlockInches: 14.0 },
+      rainbow_trout: { nextSpeciesId: 'bear_lake_cutthroat', unlockInches: 18.0 },
+      bear_lake_cutthroat: { nextSpeciesId: 'lake_trout', unlockInches: 22.0 }
     },
     substrateTheme: 'sandy_marl',
     worldWidth: 2400,
@@ -119,9 +119,10 @@ export const LAKE_REGISTRY = {
     unlockStorageKey: 'odell_blackfoot_unlocks_v1',
     starterIds: ['utah_chub', 'yellow_perch'],
     unlockChain: {
-      utah_chub: { id: 'smallmouth_bass', atInches: 8.0 },
-      smallmouth_bass: { id: 'rainbow_trout', atInches: 13.5 },
-      rainbow_trout: { id: 'yellowstone_cutthroat', atInches: 17.5 }
+      utah_chub: { nextSpeciesId: 'smallmouth_bass', unlockInches: 8.0 },
+      smallmouth_bass: { nextSpeciesId: 'rainbow_trout', unlockInches: 13.5 },
+      rainbow_trout: { nextSpeciesId: 'yellowstone_cutthroat', unlockInches: 17.5 },
+      yellowstone_cutthroat: { nextSpeciesId: 'largemouth_bass', unlockInches: 21.0 }
     },
     substrateTheme: 'weed_mud',
     worldWidth: 2400,
@@ -223,12 +224,12 @@ export const LAKE_REGISTRY = {
     unlockStorageKey: 'odell_snake_river_unlocks_v3',
     starterIds: ['mottled_sculpin'],
     unlockChain: {
-      mottled_sculpin: { id: 'utah_chub', atInches: 5.5 },
-      utah_chub: { id: 'smallmouth_bass', atInches: 8.5 },
-      smallmouth_bass: { id: 'channel_catfish', atInches: 13.0 },
-      channel_catfish: { id: 'rainbow_trout', atInches: 16.5 },
-      rainbow_trout: { id: 'cutbow', atInches: 18.0 },
-      cutbow: { id: 'white_sturgeon', atInches: 22.0 }
+      mottled_sculpin: { nextSpeciesId: 'utah_chub', unlockInches: 5.5 },
+      utah_chub: { nextSpeciesId: 'smallmouth_bass', unlockInches: 8.5 },
+      smallmouth_bass: { nextSpeciesId: 'channel_catfish', unlockInches: 13.0 },
+      channel_catfish: { nextSpeciesId: 'rainbow_trout', unlockInches: 16.5 },
+      rainbow_trout: { nextSpeciesId: 'cutbow', unlockInches: 18.0 },
+      cutbow: { nextSpeciesId: 'white_sturgeon', unlockInches: 22.0 }
     },
     substrateTheme: 'river_cobble',
     worldWidth: 2400,

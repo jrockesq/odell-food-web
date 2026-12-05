@@ -235,10 +235,12 @@ function getLakeStarterIds() {
 }
 
 function getNextUnlockForSpecies(speciesId) {
-  if (currentLake.unlockChain && currentLake.unlockChain[speciesId]) {
-    return currentLake.unlockChain[speciesId];
-  }
-  return SPECIES_REGISTRY[speciesId]?.unlocksNext || null;
+  const entry = currentLake.unlockChain?.[speciesId] || SPECIES_REGISTRY[speciesId]?.unlocksNext;
+  if (!entry) return null;
+  const nextSpeciesId = entry.nextSpeciesId || entry.id;
+  const unlockInches = entry.unlockInches ?? entry.atInches;
+  if (!nextSpeciesId || unlockInches === undefined) return null;
+  return { nextSpeciesId, unlockInches };
 }
 
 function getUnlockedSet() {
@@ -287,7 +289,15 @@ function openSpeciesMenu() {
   state = 'menu';
 }
 
-switchFishBtn?.addEventListener('click', openSpeciesMenu);
+switchFishBtn?.addEventListener('click', () => {
+  const nextUnlock = player ? getNextUnlockForSpecies(player.species.id) : null;
+  const nextSp = nextUnlock ? SPECIES_REGISTRY[nextUnlock.nextSpeciesId] : null;
+  if (nextSp && getUnlockedSet().has(nextSp.id)) {
+    startGame(nextSp);
+  } else {
+    openSpeciesMenu();
+  }
+});
 
 resetProgressBtn?.addEventListener('click', () => {
   saveUnlocks(new Set(getLakeStarterIds()));
@@ -667,14 +677,28 @@ function countActiveSpecies(id) {
 function showUnlockAlert(speciesId) {
   const unlockedSp = SPECIES_REGISTRY[speciesId];
   if (!unlockedSp) return;
-  unlockBannerEl.textContent = `NEW FISH UNLOCKED: ${unlockedSp.name}! Keep growing or switch fish anytime`;
+  unlockBannerEl.textContent = `Unlocked: ${unlockedSp.name}! Keep growing or switch anytime`;
   unlockBannerEl.classList.remove('hidden');
-  switchFishBtn?.classList.remove('hidden');
+  if (switchFishBtn) {
+    switchFishBtn.textContent = `Play ${unlockedSp.name} ➔`;
+    switchFishBtn.classList.remove('hidden');
+  }
   flashFrames = 14;
   clearTimeout(unlockBannerTimer);
   unlockBannerTimer = setTimeout(() => {
     unlockBannerEl.classList.add('hidden');
   }, 4200);
+}
+
+function checkUnlockProgress() {
+  if (!player) return;
+  const nextUnlock = getNextUnlockForSpecies(player.species.id);
+  if (!nextUnlock) return;
+  if (player.lengthInches >= nextUnlock.unlockInches - 0.001) {
+    if (unlockSpeciesIds([nextUnlock.nextSpeciesId])) {
+      showUnlockAlert(nextUnlock.nextSpeciesId);
+    }
+  }
 }
 
 function checkLevelUp() {
@@ -688,13 +712,7 @@ function checkLevelUp() {
     }
   }
 
-  // Sequential 1-by-1 trophic unlock ladder
-  const nextUnlock = getNextUnlockForSpecies(player?.species.id);
-  if (nextUnlock && player.lengthInches >= nextUnlock.atInches - 0.001) {
-    if (unlockSpeciesIds([nextUnlock.id])) {
-      showUnlockAlert(nextUnlock.id);
-    }
-  }
+  checkUnlockProgress();
 
   const nextThreshold = getNextLevelThreshold(level);
   if (score >= nextThreshold) {
@@ -731,9 +749,10 @@ function updateHud() {
   hudZoneEl.textContent = milestone.label;
   const nextUnlock = getNextUnlockForSpecies(player.species.id);
   const unlockedSet = getUnlockedSet();
-  if (nextUnlock && !unlockedSet.has(nextUnlock.id)) {
-    const nextName = SPECIES_REGISTRY[nextUnlock.id]?.name || nextUnlock.id;
-    hudSizeEl.textContent = `Length: ${player.lengthInches.toFixed(1)} / ${nextUnlock.atInches.toFixed(1)} in (Next: ${nextName})`;
+  if (nextUnlock && !unlockedSet.has(nextUnlock.nextSpeciesId)) {
+    const nextName = SPECIES_REGISTRY[nextUnlock.nextSpeciesId]?.name || nextUnlock.nextSpeciesId;
+    hudSizeEl.textContent = `Length: ${player.lengthInches.toFixed(1)} / ${nextUnlock.unlockInches.toFixed(1)} in (Next: ${nextName})`;
+    switchFishBtn?.classList.add('hidden');
   } else {
     const weightLbs =
       (player.species.weightCoeff || 0.0004) *
@@ -741,6 +760,13 @@ function updateHud() {
       (player.girthScale || 1.0);
     const girthTag = player.girthScale > 1.04 ? ' (Trophy Girth!)' : '';
     hudSizeEl.textContent = `Length: ${player.lengthInches.toFixed(1)} in • ${weightLbs.toFixed(2)} lbs${girthTag}`;
+    if (nextUnlock && unlockedSet.has(nextUnlock.nextSpeciesId) && switchFishBtn) {
+      const nextName = SPECIES_REGISTRY[nextUnlock.nextSpeciesId]?.name || nextUnlock.nextSpeciesId;
+      switchFishBtn.textContent = `Play ${nextName} ➔`;
+      switchFishBtn.classList.remove('hidden');
+    } else {
+      switchFishBtn?.classList.add('hidden');
+    }
   }
   hudLevelEl.textContent = `LVL ${level}`;
   hudScoreEl.textContent = `${score} / ${getNextLevelThreshold(level)} PTS`;
@@ -866,7 +892,7 @@ function performEatStrike() {
           ? Math.max(0.22, closest.lengthInches * 0.15)
           : Math.max(0.15, closest.lengthInches * 0.08);
     const unlockThreshold =
-      getNextUnlockForSpecies(player.species.id)?.atInches || player.species.maxLengthInches;
+      getNextUnlockForSpecies(player.species.id)?.unlockInches || player.species.maxLengthInches;
     const trophyMax =
       player.species.trophyMaxInches || Math.round(player.species.maxLengthInches * 1.3);
 
