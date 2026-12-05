@@ -433,6 +433,18 @@ body {
   margin-bottom: 4px;
 }
 
+.reg-badge {
+  display: inline-block;
+  margin-top: 4px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: rgba(15, 118, 110, 0.35);
+  border: 1px solid rgba(94, 234, 212, 0.45);
+  color: #99f6e4;
+  font-size: 11px;
+  font-weight: 600;
+}
+
 .primary-btn {
   background: #0d9488;
   color: #ffffff;

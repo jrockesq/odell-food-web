@@ -4,7 +4,7 @@ export const LAKE_REGISTRY = {
     name: 'Bear Lake (ID/UT — Deep 200 ft Tectonic Lake)',
     subtitle: 'Turquoise limestone-rich alpine lake with 4 endemic fish species',
     unlockStorageKey: 'odell_bear_lake_unlocks_v2',
-    starterIds: ['bear_lake_sculpin'],
+    starterIds: ['bear_lake_sculpin', 'bear_lake_whitefish'],
     unlockChain: {
       bear_lake_sculpin: { id: 'bonneville_cisco', atInches: 6.0 },
       bonneville_cisco: { id: 'bonneville_whitefish', atInches: 9.5 },
@@ -32,7 +32,7 @@ export const LAKE_REGISTRY = {
         floorScreens: 0.8,
         maxFeet: 90,
         label: 'Upper Pelagic Slope',
-        allowedSpecies: ['zooplankton', 'midge_larvae', 'bonneville_cisco', 'bonneville_whitefish', 'common_carp', 'rainbow_trout', 'bear_lake_cutthroat', 'white_pelican']
+        allowedSpecies: ['zooplankton', 'midge_larvae', 'bonneville_cisco', 'bonneville_whitefish', 'bear_lake_whitefish', 'common_carp', 'rainbow_trout', 'bear_lake_cutthroat', 'white_pelican']
       },
       {
         level: 3,
@@ -40,7 +40,7 @@ export const LAKE_REGISTRY = {
         maxFeet: 135,
         label: 'Thermocline & Mid-Lake',
         maxPredatorInches: 20,
-        allowedSpecies: ['zooplankton', 'midge_larvae', 'bonneville_cisco', 'bonneville_whitefish', 'common_carp', 'rainbow_trout', 'bear_lake_cutthroat', 'downrigger_lure', 'rapala_lure', 'lake_trout', 'white_pelican']
+        allowedSpecies: ['zooplankton', 'midge_larvae', 'bonneville_cisco', 'bonneville_whitefish', 'bear_lake_whitefish', 'common_carp', 'rainbow_trout', 'bear_lake_cutthroat', 'downrigger_lure', 'rapala_lure', 'lake_trout', 'white_pelican']
       },
       {
         level: 4,
@@ -48,7 +48,7 @@ export const LAKE_REGISTRY = {
         maxFeet: 200,
         label: 'Profundal & Abyssal Cobble',
         maxPredatorInches: 32,
-        allowedSpecies: ['zooplankton', 'midge_larvae', 'bonneville_cisco', 'bonneville_whitefish', 'bear_lake_sculpin', 'common_carp', 'rainbow_trout', 'bear_lake_cutthroat', 'downrigger_lure', 'rapala_lure', 'lake_trout', 'white_pelican']
+        allowedSpecies: ['zooplankton', 'midge_larvae', 'bonneville_cisco', 'bonneville_whitefish', 'bear_lake_whitefish', 'bear_lake_sculpin', 'common_carp', 'rainbow_trout', 'bear_lake_cutthroat', 'downrigger_lure', 'rapala_lure', 'lake_trout', 'white_pelican']
       }
     ],
     levelSubtitles: {
@@ -101,6 +101,7 @@ export const LAKE_REGISTRY = {
       'lake_trout',
       'bonneville_cisco',
       'bonneville_whitefish',
+      'bear_lake_whitefish',
       'bear_lake_sculpin',
       'rainbow_trout',
       'common_carp',
@@ -116,12 +117,11 @@ export const LAKE_REGISTRY = {
     name: 'Blackfoot Reservoir (ID — Shallow 40 ft Weed & Rock Basin)',
     subtitle: 'Warm productive weedbeds, rocky points, signal crayfish, and bass',
     unlockStorageKey: 'odell_blackfoot_unlocks_v1',
-    starterIds: ['utah_chub'],
+    starterIds: ['utah_chub', 'yellow_perch'],
     unlockChain: {
       utah_chub: { id: 'smallmouth_bass', atInches: 8.0 },
       smallmouth_bass: { id: 'rainbow_trout', atInches: 13.5 },
-      rainbow_trout: { id: 'yellowstone_cutthroat', atInches: 17.5 },
-      yellowstone_cutthroat: { id: 'largemouth_bass', atInches: 21.0 }
+      rainbow_trout: { id: 'yellowstone_cutthroat', atInches: 17.5 }
     },
     substrateTheme: 'weed_mud',
     worldWidth: 2400,
@@ -136,14 +136,14 @@ export const LAKE_REGISTRY = {
         floorScreens: 0.65,
         maxFeet: 12,
         label: 'Shoreline Weedbeds (0–12 ft)',
-        allowedSpecies: ['zooplankton', 'midge_larvae', 'utah_chub', 'signal_crayfish', 'common_carp', 'osprey']
+        allowedSpecies: ['zooplankton', 'midge_larvae', 'utah_chub', 'yellow_perch', 'utah_sucker', 'signal_crayfish', 'common_carp', 'osprey']
       },
       {
         level: 2,
         floorScreens: 0.78,
         maxFeet: 18,
         label: 'Macrophyte Flats (0–18 ft)',
-        allowedSpecies: ['zooplankton', 'midge_larvae', 'utah_chub', 'signal_crayfish', 'common_carp', 'smallmouth_bass', 'rainbow_trout', 'rapala_lure', 'osprey']
+        allowedSpecies: ['zooplankton', 'midge_larvae', 'utah_chub', 'yellow_perch', 'utah_sucker', 'signal_crayfish', 'common_carp', 'smallmouth_bass', 'rainbow_trout', 'rapala_lure', 'osprey']
       },
       {
         level: 3,
@@ -151,7 +151,7 @@ export const LAKE_REGISTRY = {
         maxFeet: 22,
         label: 'Main Basin (0–22 ft)',
         maxPredatorInches: 18,
-        allowedSpecies: ['zooplankton', 'midge_larvae', 'utah_chub', 'signal_crayfish', 'common_carp', 'smallmouth_bass', 'rainbow_trout', 'yellowstone_cutthroat', 'rapala_lure', 'osprey']
+        allowedSpecies: ['zooplankton', 'midge_larvae', 'utah_chub', 'yellow_perch', 'utah_sucker', 'signal_crayfish', 'common_carp', 'smallmouth_bass', 'rainbow_trout', 'yellowstone_cutthroat', 'rapala_lure', 'osprey']
       },
       {
         level: 4,
@@ -159,7 +159,7 @@ export const LAKE_REGISTRY = {
         maxFeet: 40,
         label: 'Dam / Old River Channel (0–40 ft)',
         maxPredatorInches: 24,
-        allowedSpecies: ['zooplankton', 'midge_larvae', 'utah_chub', 'signal_crayfish', 'common_carp', 'smallmouth_bass', 'rainbow_trout', 'yellowstone_cutthroat', 'largemouth_bass', 'rapala_lure', 'osprey']
+        allowedSpecies: ['zooplankton', 'midge_larvae', 'utah_chub', 'yellow_perch', 'utah_sucker', 'signal_crayfish', 'common_carp', 'smallmouth_bass', 'rainbow_trout', 'yellowstone_cutthroat', 'rapala_lure', 'osprey']
       }
     ],
     backgrounds: {
@@ -206,7 +206,8 @@ export const LAKE_REGISTRY = {
       'smallmouth_bass',
       'rainbow_trout',
       'yellowstone_cutthroat',
-      'largemouth_bass',
+      'yellow_perch',
+      'utah_sucker',
       'common_carp',
       'zooplankton',
       'midge_larvae',
@@ -226,7 +227,8 @@ export const LAKE_REGISTRY = {
       utah_chub: { id: 'smallmouth_bass', atInches: 8.5 },
       smallmouth_bass: { id: 'channel_catfish', atInches: 13.0 },
       channel_catfish: { id: 'rainbow_trout', atInches: 16.5 },
-      rainbow_trout: { id: 'white_sturgeon', atInches: 18.0 }
+      rainbow_trout: { id: 'cutbow', atInches: 18.0 },
+      cutbow: { id: 'white_sturgeon', atInches: 22.0 }
     },
     substrateTheme: 'river_cobble',
     worldWidth: 2400,
@@ -248,7 +250,7 @@ export const LAKE_REGISTRY = {
         floorScreens: 0.75,
         maxFeet: 20,
         label: 'Riffle & Boulder Seams (0–20 ft)',
-        allowedSpecies: ['zooplankton', 'midge_larvae', 'mottled_sculpin', 'utah_chub', 'signal_crayfish', 'common_carp', 'smallmouth_bass', 'channel_catfish', 'rainbow_trout', 'rapala_lure', 'osprey', 'white_pelican']
+        allowedSpecies: ['zooplankton', 'midge_larvae', 'mottled_sculpin', 'utah_chub', 'signal_crayfish', 'common_carp', 'smallmouth_bass', 'channel_catfish', 'rainbow_trout', 'cutbow', 'rapala_lure', 'osprey', 'white_pelican']
       },
       {
         level: 3,
@@ -256,7 +258,7 @@ export const LAKE_REGISTRY = {
         maxFeet: 28,
         label: 'Main Current Channel (0–28 ft)',
         maxPredatorInches: 24,
-        allowedSpecies: ['zooplankton', 'midge_larvae', 'mottled_sculpin', 'utah_chub', 'signal_crayfish', 'common_carp', 'smallmouth_bass', 'channel_catfish', 'rainbow_trout', 'white_sturgeon', 'rapala_lure', 'osprey', 'white_pelican']
+        allowedSpecies: ['zooplankton', 'midge_larvae', 'mottled_sculpin', 'utah_chub', 'signal_crayfish', 'common_carp', 'smallmouth_bass', 'channel_catfish', 'rainbow_trout', 'cutbow', 'white_sturgeon', 'rapala_lure', 'osprey', 'white_pelican']
       },
       {
         level: 4,
@@ -264,7 +266,7 @@ export const LAKE_REGISTRY = {
         maxFeet: 35,
         label: 'Deep Sturgeon Hole (0–35 ft)',
         maxPredatorInches: 60,
-        allowedSpecies: ['zooplankton', 'midge_larvae', 'mottled_sculpin', 'utah_chub', 'signal_crayfish', 'common_carp', 'smallmouth_bass', 'channel_catfish', 'rainbow_trout', 'white_sturgeon', 'rapala_lure', 'osprey', 'white_pelican']
+        allowedSpecies: ['zooplankton', 'midge_larvae', 'mottled_sculpin', 'utah_chub', 'signal_crayfish', 'common_carp', 'smallmouth_bass', 'channel_catfish', 'rainbow_trout', 'cutbow', 'white_sturgeon', 'rapala_lure', 'osprey', 'white_pelican']
       }
     ],
     backgrounds: {
@@ -284,6 +286,7 @@ export const LAKE_REGISTRY = {
       'smallmouth_bass',
       'channel_catfish',
       'rainbow_trout',
+      'cutbow',
       'white_sturgeon',
       'common_carp',
       'zooplankton',

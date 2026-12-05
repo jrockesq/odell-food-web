@@ -78,6 +78,7 @@ let levelBannerTimer = null;
 let unlockBannerTimer = null;
 let flashFrames = 0;
 let forageTick = 0;
+let runFrames = 0;
 
 const touchControls = new TouchControls({
   container: document.getElementById('touch-controls'),
@@ -307,10 +308,12 @@ function renderSpeciesCards() {
     const lockNote = isUnlocked
       ? `<strong>Max Size:</strong> ${sp.maxLengthInches} in | <strong>Zone:</strong> ${getZoneById(sp.preferredDepth).name}`
       : `🔒 ${sp.unlockRequirement || 'Grow previous species to unlock'}`;
+    const regNote = sp.regulation ? `<span class="reg-badge">Field Note: ${sp.regulation}</span>` : '';
     card.innerHTML = `
       <h3>${isUnlocked ? '' : '🔒 '}${sp.name}</h3>
       <p>${sp.description}</p>
       <p>${lockNote}</p>
+      ${regNote}
     `;
     if (isUnlocked) {
       card.addEventListener('click', () => startGame(sp));
@@ -360,6 +363,7 @@ function startGame(species) {
   };
   score = 0;
   level = 1;
+  runFrames = 0;
   maxStamina = species.stamina;
   stamina = maxStamina;
   cameraX = Math.max(0, Math.min(WORLD_WIDTH - WIDTH, player.x - WIDTH / 2));
@@ -398,8 +402,13 @@ function startGame(species) {
     spawnNpcById('osprey');
   } else if (currentLake.id === 'snake_river') {
     spawnNpcById('osprey');
-    spawnNpcById('smallmouth_bass', Number((11 + Math.random() * 6).toFixed(1)));
-    spawnNpcById('channel_catfish', Number((15 + Math.random() * 11).toFixed(1)));
+    // Ease opening predator pressure for starter sculpin: 1 cruising predator at start
+    if (species.id === 'mottled_sculpin') {
+      spawnNpcById('smallmouth_bass', Number((11 + Math.random() * 4).toFixed(1)));
+    } else {
+      spawnNpcById('smallmouth_bass', Number((11 + Math.random() * 6).toFixed(1)));
+      spawnNpcById('channel_catfish', Number((15 + Math.random() * 11).toFixed(1)));
+    }
   } else {
     spawnNpcById('white_pelican');
     spawnNpcById('bear_lake_cutthroat', Number((11 + Math.random() * 5).toFixed(1)));
@@ -453,12 +462,17 @@ function spawnNpcById(speciesId, lengthOverride = null, nearY = null) {
     }
   }
 
-  const spawnX =
+  let spawnX =
     nearY !== null
       ? (fromLeft ? Math.max(40, cameraX - 40) : Math.min(WORLD_WIDTH - 40, cameraX + WIDTH + 40))
       : fromLeft
         ? 40
         : WORLD_WIDTH - 40;
+
+  // Ensure predators never spawn within 340px of the player
+  if (player && species.role !== 'forage' && Math.abs(spawnX - player.x) < 340) {
+    spawnX = player.x < WORLD_WIDTH / 2 ? WORLD_WIDTH - 40 : 40;
+  }
   let spawnY;
   if (speciesId === 'midge_larvae') {
     spawnY = currentFloorY - 40 + Math.random() * 18;
@@ -604,6 +618,14 @@ function spawnReplacementNpc(expiredNpc) {
       if (state === 'playing') spawnNpcById(id, null, nearY);
     }, 1200 + Math.random() * 800);
   } else if (allowed.has(expiredNpc.species.id) && currentLake.speciesIds.includes(expiredNpc.species.id)) {
+    const isSmallSculpin =
+      player &&
+      (player.species.id === 'mottled_sculpin' || player.species.id === 'bear_lake_sculpin') &&
+      player.lengthInches < 3.8;
+    const activeLethal = npcs.filter((n) => canPredatorEatPlayer(n)).length;
+    if ((runFrames < 600 || isSmallSculpin) && activeLethal >= 1 && expiredNpc.species.role !== 'forage') {
+      return;
+    }
     spawnNpcById(expiredNpc.species.id);
   }
 }
@@ -696,7 +718,8 @@ function updateHud() {
 function endGame(title, reason) {
   state = 'gameover';
   gameoverTitleEl.textContent = title;
-  gameoverSummaryEl.textContent = `${reason} Level Reached: ${level} | Final Points: ${score} | Final Size: ${player.lengthInches.toFixed(1)} in.`;
+  const regNote = player.species.regulation ? ` (${player.species.regulation})` : '';
+  gameoverSummaryEl.textContent = `${reason} Level Reached: ${level} | Final Points: ${score} | Final Size: ${player.lengthInches.toFixed(1)} in${regNote}.`;
   gameoverOverlay.classList.remove('hidden');
   updateHud();
 }
@@ -801,10 +824,14 @@ function performEatStrike() {
     stamina = Math.min(maxStamina, stamina + gain);
     score += starterPts;
 
+    const isStarterSculpin =
+      player.species.id === 'mottled_sculpin' || player.species.id === 'bear_lake_sculpin';
     const baseGrowth =
       closest.lengthInches >= 4.0
         ? Math.max(0.45, closest.lengthInches * 0.14)
-        : Math.max(0.15, closest.lengthInches * 0.08);
+        : isStarterSculpin
+          ? Math.max(0.22, closest.lengthInches * 0.15)
+          : Math.max(0.15, closest.lengthInches * 0.08);
     const unlockThreshold =
       getNextUnlockForSpecies(player.species.id)?.atInches || player.species.maxLengthInches;
     const trophyMax =
@@ -911,6 +938,7 @@ window.addEventListener('touchstart', tryLockLandscape, { once: true, passive: t
 
 function update() {
   if (state !== 'playing' || !player || portraitQuery.matches) return;
+  runFrames++;
 
   let dx = 0;
   let dy = 0;
