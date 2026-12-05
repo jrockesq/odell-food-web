@@ -48,11 +48,6 @@ export const SPECIES_REGISTRY = {
       { minInches: 5.5, maxFeet: 80, floorScreens: 0.82, label: 'Upper Pelagic (0–80 ft)' },
       { minInches: 8.5, maxFeet: 130, floorScreens: 1.2, label: 'Deep Pelagic Schooling Zone (0–130 ft)' }
     ],
-    depthPath: [
-      { minInches: 0, maxFeet: 30, floorScreens: 0.5, label: 'Protected Bay Shallows (0–30 ft)' },
-      { minInches: 5.5, maxFeet: 80, floorScreens: 0.82, label: 'Upper Pelagic (0–80 ft)' },
-      { minInches: 8.5, maxFeet: 130, floorScreens: 1.2, label: 'Deep Pelagic Schooling Zone (0–130 ft)' }
-    ],
     stamina: 100,
     speed: 4.3,
     minLengthInches: 4.0,
@@ -77,11 +72,6 @@ export const SPECIES_REGISTRY = {
     preferredDepth: 'pelagic',
     spawnDepthRange: [0.22, 0.68],
     preferredDepthRange: [0.12, 0.68],
-    depthPath: [
-      { minInches: 0, maxFeet: 30, floorScreens: 0.5, label: 'Protected Bay Shallows (0–30 ft)' },
-      { minInches: 5.5, maxFeet: 80, floorScreens: 0.82, label: 'Upper Pelagic (0–80 ft)' },
-      { minInches: 8.5, maxFeet: 130, floorScreens: 1.2, label: 'Deep Pelagic Schooling Zone (0–130 ft)' }
-    ],
     depthPath: [
       { minInches: 0, maxFeet: 30, floorScreens: 0.5, label: 'Protected Bay Shallows (0–30 ft)' },
       { minInches: 5.5, maxFeet: 80, floorScreens: 0.82, label: 'Upper Pelagic (0–80 ft)' },
@@ -118,12 +108,6 @@ export const SPECIES_REGISTRY = {
       { minInches: 12.5, maxFeet: 115, floorScreens: 1.05, label: 'Open Pelagic (0–115 ft)' },
       { minInches: 17.5, maxFeet: 165, floorScreens: 1.5, label: 'Thermocline Drop-Off (0–165 ft)' }
     ],
-    depthPath: [
-      { minInches: 0, maxFeet: 25, floorScreens: 0.48, label: 'Nursery Shallows (0–25 ft)' },
-      { minInches: 7.5, maxFeet: 60, floorScreens: 0.72, label: 'Littoral Weedline (0–60 ft)' },
-      { minInches: 12.5, maxFeet: 115, floorScreens: 1.05, label: 'Open Pelagic (0–115 ft)' },
-      { minInches: 17.5, maxFeet: 165, floorScreens: 1.5, label: 'Thermocline Drop-Off (0–165 ft)' }
-    ],
     stamina: 115,
     speed: 4.5,
     minLengthInches: 6.0,
@@ -149,12 +133,6 @@ export const SPECIES_REGISTRY = {
     spawnDepthRange: [0.08, 0.28],
     depthShiftPerLevel: 0.1,
     preferredDepthRange: [0.12, 0.68],
-    depthPath: [
-      { minInches: 0, maxFeet: 25, floorScreens: 0.48, label: 'Nursery Shallows (0–25 ft)' },
-      { minInches: 7.5, maxFeet: 60, floorScreens: 0.72, label: 'Littoral Weedline (0–60 ft)' },
-      { minInches: 12.5, maxFeet: 115, floorScreens: 1.05, label: 'Open Pelagic (0–115 ft)' },
-      { minInches: 17.5, maxFeet: 165, floorScreens: 1.5, label: 'Thermocline Drop-Off (0–165 ft)' }
-    ],
     depthPath: [
       { minInches: 0, maxFeet: 25, floorScreens: 0.48, label: 'Nursery Shallows (0–25 ft)' },
       { minInches: 7.5, maxFeet: 60, floorScreens: 0.72, label: 'Littoral Weedline (0–60 ft)' },
