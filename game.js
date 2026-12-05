@@ -78,7 +78,6 @@ let levelBannerTimer = null;
 let unlockBannerTimer = null;
 let flashFrames = 0;
 let forageTick = 0;
-let runFrames = 0;
 
 const touchControls = new TouchControls({
   container: document.getElementById('touch-controls'),
@@ -363,7 +362,6 @@ function startGame(species) {
   };
   score = 0;
   level = 1;
-  runFrames = 0;
   maxStamina = species.stamina;
   stamina = maxStamina;
   cameraX = Math.max(0, Math.min(WORLD_WIDTH - WIDTH, player.x - WIDTH / 2));
@@ -402,17 +400,10 @@ function startGame(species) {
     spawnNpcById('osprey');
   } else if (currentLake.id === 'snake_river') {
     spawnNpcById('osprey');
-    // Ease opening predator pressure for starter sculpin: 1 cruising predator at start
-    if (species.id === 'mottled_sculpin') {
-      spawnNpcById('smallmouth_bass', Number((11 + Math.random() * 4).toFixed(1)));
-    } else {
-      spawnNpcById('smallmouth_bass', Number((11 + Math.random() * 6).toFixed(1)));
-      spawnNpcById('channel_catfish', Number((15 + Math.random() * 11).toFixed(1)));
-    }
+    spawnNpcById('smallmouth_bass', Number((11 + Math.random() * 5).toFixed(1)));
   } else {
     spawnNpcById('white_pelican');
     spawnNpcById('bear_lake_cutthroat', Number((11 + Math.random() * 5).toFixed(1)));
-    spawnNpcById('rainbow_trout', Number((10 + Math.random() * 5).toFixed(1)));
   }
 
   startOverlay.classList.add('hidden');
@@ -469,8 +460,8 @@ function spawnNpcById(speciesId, lengthOverride = null, nearY = null) {
         ? 40
         : WORLD_WIDTH - 40;
 
-  // Ensure predators never spawn within 340px of the player
-  if (player && species.role !== 'forage' && Math.abs(spawnX - player.x) < 340) {
+  // Ensure predators never spawn within 360px of the player
+  if (player && species.role !== 'forage' && Math.abs(spawnX - player.x) < 360) {
     spawnX = player.x < WORLD_WIDTH / 2 ? WORLD_WIDTH - 40 : 40;
   }
   let spawnY;
@@ -595,6 +586,22 @@ function maintainTrophicForage() {
   }
 }
 
+function getPredatorCapForLevel(lvl) {
+  if (lvl <= 1) return 1;
+  if (lvl === 2) return 2;
+  return 4;
+}
+
+function getPredatorCooldownMs(lvl) {
+  if (lvl <= 1) return 8000 + Math.random() * 2000;
+  if (lvl === 2) return 5000 + Math.random() * 1000;
+  return 1500 + Math.random() * 1000;
+}
+
+function isSurfaceBird(sp) {
+  return sp.id === 'white_pelican' || sp.id === 'osprey';
+}
+
 function spawnReplacementNpc(expiredNpc) {
   const milestone = getActiveDepthMilestone();
   const allowed = getAllowedSpeciesForDepth(milestone.maxFeet);
@@ -618,15 +625,20 @@ function spawnReplacementNpc(expiredNpc) {
       if (state === 'playing') spawnNpcById(id, null, nearY);
     }, 1200 + Math.random() * 800);
   } else if (allowed.has(expiredNpc.species.id) && currentLake.speciesIds.includes(expiredNpc.species.id)) {
-    const isSmallSculpin =
-      player &&
-      (player.species.id === 'mottled_sculpin' || player.species.id === 'bear_lake_sculpin') &&
-      player.lengthInches < 3.8;
-    const activeLethal = npcs.filter((n) => canPredatorEatPlayer(n)).length;
-    if ((runFrames < 600 || isSmallSculpin) && activeLethal >= 1 && expiredNpc.species.role !== 'forage') {
-      return;
-    }
-    spawnNpcById(expiredNpc.species.id);
+    const expId = expiredNpc.species.id;
+    const delayMs = getPredatorCooldownMs(level);
+    setTimeout(() => {
+      if (state !== 'playing') return;
+      if (isSurfaceBird(expiredNpc.species)) {
+        const activeBirds = npcs.filter((n) => isSurfaceBird(n.species)).length;
+        if (activeBirds < (level <= 1 ? 1 : 2)) spawnNpcById(expId);
+      } else {
+        const activePredators = npcs.filter(
+          (n) => !isEdiblePrey(n) && !isSurfaceBird(n.species) && !n.species.isLure
+        ).length;
+        if (activePredators < getPredatorCapForLevel(level)) spawnNpcById(expId);
+      }
+    }, delayMs);
   }
 }
 
@@ -938,7 +950,6 @@ window.addEventListener('touchstart', tryLockLandscape, { once: true, passive: t
 
 function update() {
   if (state !== 'playing' || !player || portraitQuery.matches) return;
-  runFrames++;
 
   let dx = 0;
   let dy = 0;
