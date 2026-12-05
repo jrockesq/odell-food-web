@@ -32,6 +32,7 @@ const lakeSelectEl = document.getElementById('lake-select');
 const lakeSubtitleEl = document.getElementById('lake-subtitle');
 const speciesCardsEl = document.getElementById('species-cards');
 const unlockAllBtn = document.getElementById('unlock-all-btn');
+const resetProgressBtn = document.getElementById('reset-progress-btn');
 
 const gameoverOverlay = document.getElementById('gameover-overlay');
 const gameoverTitleEl = document.getElementById('gameover-title');
@@ -190,7 +191,7 @@ function initLakeAndSpeciesUI() {
   renderSpeciesCards();
 }
 
-const UNLOCK_STORAGE_KEY = 'odell_bear_lake_unlocks';
+const UNLOCK_STORAGE_KEY = 'odell_bear_lake_unlocks_v2';
 const STARTER_IDS = ['bear_lake_sculpin'];
 
 function openSpeciesMenu() {
@@ -238,6 +239,12 @@ unlockAllBtn?.addEventListener('click', () => {
   unlockSpeciesIds(getPlayableSpecies().map((s) => s.id));
   renderSpeciesCards();
   showFeedback('All species unlocked (Teacher / Demo Mode)!');
+});
+
+resetProgressBtn?.addEventListener('click', () => {
+  saveUnlocks(new Set(STARTER_IDS));
+  renderSpeciesCards();
+  showFeedback('Progress reset! Start with Bear Lake Sculpin.');
 });
 
 function renderSpeciesCards() {
@@ -454,7 +461,7 @@ function checkLevelUp() {
 
   // Sequential 1-by-1 trophic unlock ladder
   const nextUnlock = player?.species.unlocksNext;
-  if (nextUnlock && player.lengthInches >= nextUnlock.atInches) {
+  if (nextUnlock && player.lengthInches >= nextUnlock.atInches - 0.001) {
     if (unlockSpeciesIds([nextUnlock.id])) {
       showUnlockAlert(nextUnlock.id);
     }
@@ -841,33 +848,29 @@ function createPixelLakebedTile() {
   const tctx = tile.getContext('2d');
   tctx.imageSmoothingEnabled = false;
 
-  // Solid dark layered sedimentary bedrock
-  const layers = ['#1b2226', '#161c20', '#12171b', '#0f1417'];
-  for (let y = 24; y < tile.height; y += 3) {
-    const idx = Math.min(layers.length - 1, Math.floor((y - 24) / 30));
-    tctx.fillStyle = layers[idx];
+  // Sub-surface muddy silt & marl layers (3px pixel blocks)
+  for (let y = 0; y < tile.height; y += 3) {
+    if (y < 12) tctx.fillStyle = '#c4b189';
+    else if (y < 27) tctx.fillStyle = '#8c7755';
+    else if (y < 66) tctx.fillStyle = '#5e4e36';
+    else tctx.fillStyle = '#382e20';
     tctx.fillRect(0, y, tile.width, 3);
   }
 
-  // Pixel-art cobble rocks & crevice shadows (3px blocks)
-  const rocks = [
-    { x: 0, y: 0, w: 30, h: 21, c: '#64748b', hi: '#94a3b8', sh: '#334155' },
-    { x: 30, y: 3, w: 27, h: 18, c: '#78716c', hi: '#a8a29e', sh: '#44403c' },
-    { x: 57, y: 0, w: 39, h: 24, c: '#57534e', hi: '#78716c', sh: '#292524' }
-  ];
-  for (const r of rocks) {
-    tctx.fillStyle = r.sh;
-    tctx.fillRect(r.x, r.y + 3, r.w, r.h);
-    tctx.fillStyle = r.c;
-    tctx.fillRect(r.x + 3, r.y + 3, r.w - 6, r.h - 6);
-    tctx.fillStyle = r.hi;
-    tctx.fillRect(r.x + 6, r.y + 3, r.w - 12, 3);
+  // Gentle undulating sand-ripple shading on top crust
+  for (let x = 0; x < tile.width; x += 3) {
+    const wave = Math.sin((x / tile.width) * Math.PI * 2);
+    tctx.fillStyle = wave > 0.2 ? '#d4c4a1' : wave < -0.2 ? '#b09b72' : '#c4b189';
+    tctx.fillRect(x, 0, 3, 6);
+    if (wave > 0.4) tctx.fillRect(x, 6, 3, 3);
   }
 
-  // Gravel/sand dithering
-  for (let x = 0; x < tile.width; x += 6) {
-    tctx.fillStyle = x % 12 === 0 ? '#475569' : '#292524';
-    tctx.fillRect(x, 24 + ((x * 7) % 18), 3, 3);
+  // Tiny white shell flecks & scattered gravel dithering
+  for (let x = 3; x < tile.width; x += 15) {
+    tctx.fillStyle = '#f1ece1';
+    tctx.fillRect(x, 3 + ((x * 3) % 9), 3, 3);
+    tctx.fillStyle = '#786648';
+    tctx.fillRect((x + 6) % tile.width, 15 + ((x * 5) % 12), 3, 3);
   }
   return tile;
 }
@@ -890,7 +893,7 @@ function drawBackground(timeMs = 0) {
   for (let x = startTileX; x < cameraX + WIDTH + lakebedTile.width; x += lakebedTile.width) {
     ctx.drawImage(lakebedTile, x, Math.round(currentFloorY));
     if (currentFloorY + lakebedTile.height < WORLD_HEIGHT) {
-      ctx.fillStyle = '#0f1417';
+      ctx.fillStyle = '#382e20';
       ctx.fillRect(x, Math.round(currentFloorY + lakebedTile.height), lakebedTile.width, WORLD_HEIGHT - currentFloorY);
     }
   }
@@ -910,11 +913,11 @@ function drawBackground(timeMs = 0) {
 
   // Subtle depth caption on the solid bottom substrate
   if (currentFloorY < WORLD_HEIGHT - 10) {
-    const milestone = getActiveDepthMilestone();
+    const floorLabel = milestone.maxFeet >= 150 ? 'Profundal / Abyssal Floor' : 'Sandy Lakebed';
     const caption = milestone.next
-      ? `Lakebed Shelf: ${milestone.maxFeet} ft • Grow to ${milestone.next.minInches} in to descend to ${milestone.next.maxFeet} ft`
-      : `Abyssal Floor: ${milestone.maxFeet} ft`;
-    ctx.fillStyle = 'rgba(203, 213, 225, 0.85)';
+      ? `${floorLabel}: ${milestone.maxFeet} ft • Grow to ${milestone.next.minInches} in to descend`
+      : `${floorLabel}: ${milestone.maxFeet} ft`;
+    ctx.fillStyle = 'rgba(241, 236, 225, 0.9)';
     ctx.font = '700 14px system-ui, sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText(caption, cameraX + WIDTH / 2, currentFloorY + 42);

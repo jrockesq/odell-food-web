@@ -380,8 +380,15 @@ body {
   background: #123552;
 }
 
-.unlock-btn {
+.menu-actions {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
   margin-top: 8px;
+}
+
+.unlock-btn {
   background: rgba(30, 58, 95, 0.9);
   color: #bae6fd;
   border: 1px solid #38bdf8;
@@ -395,6 +402,22 @@ body {
 
 .unlock-btn:hover {
   background: rgba(37, 74, 122, 0.95);
+}
+
+.reset-btn {
+  background: rgba(71, 85, 105, 0.75);
+  color: #e2e8f0;
+  border: 1px solid rgba(148, 163, 184, 0.6);
+  border-radius: 999px;
+  padding: 8px 16px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  min-height: 44px;
+}
+
+.reset-btn:hover {
+  background: rgba(100, 116, 139, 0.9);
 }
 
 .species-card h3 {
