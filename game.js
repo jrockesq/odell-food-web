@@ -122,14 +122,43 @@ function getActiveStage(lvl = level) {
   return { level: lvl, floorScreens: 1.85, maxFeet: 200, label: 'Open Water', allowedSpecies: currentLake.speciesIds };
 }
 
-function getTargetFloorY(lvl) {
+function getActiveDepthMilestone(species = player?.species, lengthInches = player?.lengthInches || 0) {
+  const path = species?.depthPath;
+  if (path && path.length > 0) {
+    let idx = 0;
+    for (let i = 0; i < path.length; i++) {
+      if (lengthInches >= path[i].minInches) idx = i;
+    }
+    return { ...path[idx], index: idx, isMax: idx === path.length - 1, next: path[idx + 1] || null };
+  }
+  const stage = getActiveStage(level);
+  return { minInches: 0, maxFeet: stage.maxFeet, floorScreens: stage.floorScreens, label: stage.label, index: 0, isMax: true, next: null };
+}
+
+function getAllowedSpeciesForDepth(maxFeet) {
+  const stage = getActiveStage(level);
+  const base = new Set(stage.allowedSpecies || currentLake.speciesIds);
+  if (maxFeet < 110) {
+    base.delete('lake_trout');
+    base.delete('downrigger_lure');
+  }
+  if (maxFeet < 135) {
+    base.delete('bear_lake_sculpin');
+  }
+  return base;
+}
+
+function getTargetFloorY(lvl = level) {
+  if (player) {
+    return Math.round(HEIGHT * getActiveDepthMilestone().floorScreens);
+  }
   return Math.round(HEIGHT * getActiveStage(lvl).floorScreens);
 }
 
 function showLevelBanner(lvl) {
-  const stage = getActiveStage(lvl);
-  levelBannerTitleEl.textContent = `LEVEL ${lvl} — ${stage.label}`;
-  levelBannerSubEl.textContent = `Deeper Water Unlocked! (Down to ${stage.maxFeet} ft)`;
+  const milestone = getActiveDepthMilestone();
+  levelBannerTitleEl.textContent = `LEVEL ${lvl} — ${milestone.label}`;
+  levelBannerSubEl.textContent = `Current Habitat Depth: Down to ${milestone.maxFeet} ft`;
   levelBannerEl.classList.remove('hidden');
   clearTimeout(levelBannerTimer);
   levelBannerTimer = setTimeout(() => {
@@ -227,17 +256,18 @@ function startGame(species) {
   WORLD_WIDTH = currentLake.worldWidth || 2400;
   WORLD_HEIGHT = Math.round(HEIGHT * (currentLake.fullDepthScreens || 1.85));
   level = 1;
-  targetFloorY = getTargetFloorY(1);
+  const startLength = Math.min(species.minLengthInches + 1.0, species.defaultLengthInches, 6.5);
+  const startMilestone = getActiveDepthMilestone(species, startLength);
+  targetFloorY = Math.round(HEIGHT * startMilestone.floorScreens);
   currentFloorY = targetFloorY;
 
   const startZone = getZoneById(species.preferredDepth);
-  const startLength = Math.min(7.0, species.defaultLengthInches);
   const spawnRange = species.spawnDepthRange;
   let spawnY = spawnRange
     ? ((spawnRange[0] + spawnRange[1]) / 2) * WORLD_HEIGHT
     : ((startZone.minNorm + startZone.maxNorm) / 2) * WORLD_HEIGHT;
 
-  // Option A: Juvenile sculpin spawns on the Level 1 shallow cobble shelf
+  // Option A: Juvenile sculpin spawns on the shallow cobble shelf
   if (species.id === 'bear_lake_sculpin') {
     spawnY = currentFloorY - 36;
   } else {
@@ -247,6 +277,7 @@ function startGame(species) {
   player = {
     species,
     lengthInches: startLength,
+    depthMilestoneIndex: startMilestone.index,
     x: WORLD_WIDTH * 0.5,
     y: spawnY,
     vx: 0,
@@ -364,8 +395,8 @@ function isEdiblePrey(npc) {
 }
 
 function spawnReplacementNpc(expiredNpc) {
-  const stage = getActiveStage(level);
-  const allowed = new Set(stage.allowedSpecies || currentLake.speciesIds);
+  const milestone = getActiveDepthMilestone();
+  const allowed = getAllowedSpeciesForDepth(milestone.maxFeet);
   if (isEdiblePrey(expiredNpc)) {
     const preyPool = ['zooplankton', 'midge_larvae', 'bonneville_cisco', 'bear_lake_sculpin'].filter((id) =>
       allowed.has(id)
@@ -385,10 +416,19 @@ function countActiveSpecies(id) {
 }
 
 function checkLevelUp() {
+  const milestone = getActiveDepthMilestone();
+  if (player && milestone.index > player.depthMilestoneIndex) {
+    player.depthMilestoneIndex = milestone.index;
+    targetFloorY = Math.round(HEIGHT * milestone.floorScreens);
+    showFeedback(`Grew to ${player.lengthInches.toFixed(1)} in — Deeper Water Unlocked (Down to ${milestone.maxFeet} ft)!`);
+    if (milestone.maxFeet >= 110 && countActiveSpecies('lake_trout') < 1) {
+      spawnNpcById('lake_trout', 22.0);
+    }
+  }
+
   const nextThreshold = getNextLevelThreshold(level);
   if (score >= nextThreshold) {
     level++;
-    targetFloorY = getTargetFloorY(level);
     showLevelBanner(level);
 
     // Trophic tier unlocks
@@ -406,17 +446,17 @@ function checkLevelUp() {
       }
     }
 
-    // Escalate hazards with strict caps (max 2 each for lake_trout and white_pelican)
+    const allowed = getAllowedSpeciesForDepth(milestone.maxFeet);
     if (level === 2) {
-      if (countActiveSpecies('lake_trout') < 2) spawnNpcById('lake_trout', 28.0);
+      if (allowed.has('lake_trout') && countActiveSpecies('lake_trout') < 2) spawnNpcById('lake_trout', 24.0);
       if (countActiveSpecies('white_pelican') < 2) spawnNpcById('white_pelican');
     } else if (level === 3) {
-      spawnNpcById('downrigger_lure');
+      if (allowed.has('downrigger_lure')) spawnNpcById('downrigger_lure');
       spawnNpcById('common_carp');
     } else {
-      const hazards = ['lake_trout', 'white_pelican', 'downrigger_lure'];
+      const hazards = ['lake_trout', 'white_pelican', 'downrigger_lure'].filter((id) => allowed.has(id));
       const pick = hazards[Math.floor(Math.random() * hazards.length)];
-      if (pick === 'downrigger_lure' || countActiveSpecies(pick) < 2) {
+      if (pick && (pick === 'downrigger_lure' || countActiveSpecies(pick) < 2)) {
         spawnNpcById(pick);
       }
     }
@@ -425,8 +465,8 @@ function checkLevelUp() {
 
 function updateHud() {
   if (!player) return;
-  const stage = getActiveStage(level);
-  hudZoneEl.textContent = stage.label;
+  const milestone = getActiveDepthMilestone();
+  hudZoneEl.textContent = milestone.label;
   const gapeMax = (player.lengthInches * 0.48).toFixed(1);
   hudSizeEl.textContent = `Length: ${player.lengthInches.toFixed(1)} in (Prey ≤ ${gapeMax} in)`;
   hudLevelEl.textContent = `LVL ${level}`;
@@ -587,7 +627,7 @@ function canPredatorEatPlayer(npc) {
     return player.species.threats.includes('downrigger_lure');
   }
   if (npc.species.id === 'white_pelican') {
-    return player.y < 240;
+    return player.y < 240 && player.lengthInches >= (npc.species.minPreyInches || 6.5);
   }
   return npc.species.diet.includes(player.species.id) && player.lengthInches <= npc.lengthInches * 0.55;
 }
@@ -795,16 +835,14 @@ function drawBackground() {
 
   // Subtle depth caption on the solid bottom substrate
   if (currentFloorY < WORLD_HEIGHT - 10) {
-    const stage = getActiveStage(level);
-    const nextStage = getActiveStage(level + 1);
+    const milestone = getActiveDepthMilestone();
+    const caption = milestone.next
+      ? `Lakebed Shelf: ${milestone.maxFeet} ft • Grow to ${milestone.next.minInches} in to descend to ${milestone.next.maxFeet} ft`
+      : `Abyssal Floor: ${milestone.maxFeet} ft`;
     ctx.fillStyle = 'rgba(203, 213, 225, 0.85)';
     ctx.font = '700 14px system-ui, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText(
-      `Lakebed Shelf: ${stage.maxFeet} ft • Grow to Level ${level + 1} to descend to ${nextStage.maxFeet} ft`,
-      cameraX + WIDTH / 2,
-      currentFloorY + 42
-    );
+    ctx.fillText(caption, cameraX + WIDTH / 2, currentFloorY + 42);
   }
 }
 
@@ -813,8 +851,8 @@ function drawDepthGauge() {
   const gaugeX = 14;
   const gaugeTop = 108;
   const gaugeH = Math.max(120, HEIGHT - 140);
-  const stage = getActiveStage(level);
-  const currentFeet = Math.round((player.y / Math.max(1, currentFloorY)) * stage.maxFeet);
+  const milestone = getActiveDepthMilestone();
+  const currentFeet = Math.round((player.y / Math.max(1, currentFloorY)) * milestone.maxFeet);
 
   ctx.save();
   ctx.fillStyle = 'rgba(5, 19, 31, 0.72)';
