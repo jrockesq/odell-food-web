@@ -396,6 +396,10 @@ function startGame(species) {
   });
   if (currentLake.id === 'blackfoot_reservoir') {
     spawnNpcById('osprey');
+  } else if (currentLake.id === 'snake_river') {
+    spawnNpcById('osprey');
+    spawnNpcById('smallmouth_bass', Number((11 + Math.random() * 6).toFixed(1)));
+    spawnNpcById('channel_catfish', Number((15 + Math.random() * 11).toFixed(1)));
   } else {
     spawnNpcById('white_pelican');
     spawnNpcById('bear_lake_cutthroat', Number((11 + Math.random() * 5).toFixed(1)));
@@ -440,6 +444,10 @@ function spawnNpcById(speciesId, lengthOverride = null, nearY = null) {
       lengthInches = Number((4 + Math.random() * 3).toFixed(1));
     } else if (level <= 2 && speciesId === 'bonneville_whitefish') {
       lengthInches = Number((5 + Math.random() * 4).toFixed(1));
+    } else if (currentLake.id === 'snake_river' && speciesId === 'smallmouth_bass') {
+      lengthInches = Number((11 + Math.random() * 6).toFixed(1));
+    } else if (currentLake.id === 'snake_river' && speciesId === 'channel_catfish') {
+      lengthInches = Number((15 + Math.random() * 11).toFixed(1));
     } else {
       lengthInches = Number((minL + Math.random() * (maxL - minL)).toFixed(1));
     }
@@ -874,13 +882,20 @@ function canPredatorEatPlayer(npc) {
     return false;
   }
   if (
-    player.species.id === 'bear_lake_sculpin' &&
+    (player.species.id === 'bear_lake_sculpin' || player.species.id === 'mottled_sculpin') &&
     player.lengthInches >= 3.8 &&
-    (npc.species.id === 'bear_lake_cutthroat' || npc.species.id === 'rainbow_trout')
+    (npc.species.id === 'bear_lake_cutthroat' ||
+      npc.species.id === 'yellowstone_cutthroat' ||
+      npc.species.id === 'rainbow_trout' ||
+      npc.species.id === 'smallmouth_bass')
   ) {
     return false;
   }
-  const effectivePlayerLen = player.lengthInches * (player.species.gapeMultiplier || 1.0);
+  const playerMult =
+    player.species.id === 'channel_catfish' && player.lengthInches >= 14.0
+      ? 1.0
+      : player.species.gapeMultiplier || 1.0;
+  const effectivePlayerLen = player.lengthInches * playerMult;
   return effectivePlayerLen <= npc.lengthInches * 0.48;
 }
 
