@@ -11,6 +11,15 @@ export function getEntityDisplayWidth(entity, species) {
   return Math.max(minW, Math.round(inches * 7.5));
 }
 
+export function getEntityDisplayHeight(entity, species, assetLoader) {
+  const w = getEntityDisplayWidth(entity, species);
+  const img = assetLoader?.get?.(species.spritePath);
+  if (img && img.naturalWidth > 0) {
+    return w * (img.naturalHeight / img.naturalWidth);
+  }
+  return w * 0.45;
+}
+
 export function drawAnimatedEntity(ctx, entity, species, assetLoader, timeMs) {
   const clusterCount = species.clusterCount || 1;
   if (clusterCount > 1) {
@@ -44,6 +53,7 @@ function drawSingleEntity(ctx, entity, species, assetLoader, timeMs, x, y) {
   const displayWidth = getEntityDisplayWidth(entity, species);
 
   ctx.save();
+  ctx.globalAlpha = entity.camouflaged ? 0.55 : 1.0;
   ctx.translate(Math.round(x), Math.round(y));
 
   if (entity.aiState === 'telegraph') {

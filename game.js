@@ -1,7 +1,7 @@
 import { SPECIES_REGISTRY, getPlayableSpecies } from './data/species.js';
 import { LAKE_REGISTRY, getLakes } from './data/lakes.js';
 import { AssetLoader } from './engine/assetLoader.js';
-import { drawAnimatedEntity, getEntityDisplayWidth } from './engine/fishRenderer.js';
+import { drawAnimatedEntity, getEntityDisplayWidth, getEntityDisplayHeight } from './engine/fishRenderer.js';
 import { TouchControls } from './engine/touchControls.js';
 
 const canvas = document.getElementById('game-canvas');
@@ -114,17 +114,22 @@ function showFeedback(text) {
   }, 2200);
 }
 
+function getActiveStage(lvl = level) {
+  const stages = currentLake.stages;
+  if (stages && stages.length > 0) {
+    return stages[Math.min(lvl - 1, stages.length - 1)];
+  }
+  return { level: lvl, floorScreens: 1.85, maxFeet: 200, label: 'Open Water', allowedSpecies: currentLake.speciesIds };
+}
+
 function getTargetFloorY(lvl) {
-  const floors = currentLake.levelFloorScreens || [0.55, 0.85, 1.15, 1.85];
-  const screens = floors[Math.min(lvl - 1, floors.length - 1)];
-  return Math.round(HEIGHT * screens);
+  return Math.round(HEIGHT * getActiveStage(lvl).floorScreens);
 }
 
 function showLevelBanner(lvl) {
-  const subs = currentLake.levelSubtitles || {};
-  const floorFeet = Math.round((getTargetFloorY(lvl) / Math.max(1, WORLD_HEIGHT)) * (currentLake.maxDepthFeet || 200));
-  levelBannerTitleEl.textContent = `LEVEL ${lvl}`;
-  levelBannerSubEl.textContent = `Deeper Water Unlocked! (Down to ${floorFeet} ft) — ${subs[lvl] || 'Escalating Predators'}`;
+  const stage = getActiveStage(lvl);
+  levelBannerTitleEl.textContent = `LEVEL ${lvl} — ${stage.label}`;
+  levelBannerSubEl.textContent = `Deeper Water Unlocked! (Down to ${stage.maxFeet} ft)`;
   levelBannerEl.classList.remove('hidden');
   clearTimeout(levelBannerTimer);
   levelBannerTimer = setTimeout(() => {
@@ -262,22 +267,22 @@ function startGame(species) {
   cameraY = Math.max(0, Math.min(WORLD_HEIGHT - HEIGHT, player.y - HEIGHT / 2));
   npcs = [];
 
-  // Level 1: 9 edible prey (some near player's depth) + 1 lake_trout hazard
+  // Level 1: 9 edible prey (some near player's depth) + 1 surface white_pelican (zero lake_trout)
   const level1Prey = [
     'zooplankton',
     'midge_larvae',
     'zooplankton',
     'midge_larvae',
     'bonneville_cisco',
-    'bear_lake_sculpin',
+    'common_carp',
     'zooplankton',
     'midge_larvae',
     'bonneville_cisco'
   ];
   level1Prey.forEach((id, idx) => {
-    spawnNpcById(id, null, idx < 5 ? player.y : null);
+    spawnNpcById(id, id === 'common_carp' ? 6.0 : null, idx < 5 ? player.y : null);
   });
-  spawnNpcById('lake_trout');
+  spawnNpcById('white_pelican');
 
   startOverlay.classList.add('hidden');
   gameoverOverlay.classList.add('hidden');
@@ -293,8 +298,12 @@ function spawnNpcById(speciesId, lengthOverride = null, nearY = null) {
   if (!species) return;
   const zone = getZoneById(species.preferredDepth);
   const fromLeft = Math.random() < 0.5;
+  const stage = getActiveStage(level);
   const minL = species.minLengthInches || 2;
-  const maxL = species.maxLengthInches || 12;
+  let maxL = species.maxLengthInches || 12;
+  if (stage.maxPredatorInches && species.role !== 'forage') {
+    maxL = Math.min(maxL, stage.maxPredatorInches);
+  }
   let lengthInches = lengthOverride;
   if (lengthInches === null) {
     if (speciesId === 'common_carp') {
@@ -355,14 +364,18 @@ function isEdiblePrey(npc) {
 }
 
 function spawnReplacementNpc(expiredNpc) {
+  const stage = getActiveStage(level);
+  const allowed = new Set(stage.allowedSpecies || currentLake.speciesIds);
   if (isEdiblePrey(expiredNpc)) {
-    const preyPool = ['zooplankton', 'midge_larvae', 'bonneville_cisco', 'bear_lake_sculpin'];
-    const id = preyPool[Math.floor(Math.random() * preyPool.length)];
+    const preyPool = ['zooplankton', 'midge_larvae', 'bonneville_cisco', 'bear_lake_sculpin'].filter((id) =>
+      allowed.has(id)
+    );
+    const id = preyPool[Math.floor(Math.random() * preyPool.length)] || 'zooplankton';
     const nearY = Math.random() < 0.55 && player ? player.y : null;
     setTimeout(() => {
       if (state === 'playing') spawnNpcById(id, null, nearY);
     }, 1200 + Math.random() * 800);
-  } else {
+  } else if (allowed.has(expiredNpc.species.id)) {
     spawnNpcById(expiredNpc.species.id);
   }
 }
@@ -412,7 +425,8 @@ function checkLevelUp() {
 
 function updateHud() {
   if (!player) return;
-  hudZoneEl.textContent = getZoneAtY(player.y).name;
+  const stage = getActiveStage(level);
+  hudZoneEl.textContent = stage.label;
   const gapeMax = (player.lengthInches * 0.48).toFixed(1);
   hudSizeEl.textContent = `Length: ${player.lengthInches.toFixed(1)} in (Prey ≤ ${gapeMax} in)`;
   hudLevelEl.textContent = `LVL ${level}`;
@@ -636,8 +650,9 @@ function update() {
 
   player.vx = dx * player.species.speed * speedMult;
   player.vy = dy * player.species.speed * speedMult;
+  const playerHalfH = getEntityDisplayHeight(player, player.species, assetLoader) * 0.5;
   player.x = Math.max(30, Math.min(WORLD_WIDTH - 30, player.x + player.vx));
-  player.y = Math.max(30, Math.min(currentFloorY - 28, player.y + player.vy));
+  player.y = Math.max(30, Math.min(currentFloorY - playerHalfH - 6, player.y + player.vy));
   if (Math.abs(dx) > 0.05) player.facing = dx > 0 ? 1 : -1;
 
   player.camouflaged =
@@ -723,11 +738,13 @@ function update() {
     npc.y += npc.vy;
 
     // Enforce strict NPC water-column zoning & never allow swimming below active lakebed
+    const npcHalfH = getEntityDisplayHeight(npc, npc.species, assetLoader) * 0.5;
+    const floorClearance = npc.species.id === 'midge_larvae' ? 2 : 6;
     const depthRange = npc.species.preferredDepthRange;
     const minY = depthRange ? depthRange[0] * WORLD_HEIGHT + 16 : 24;
     const maxY = Math.min(
-      currentFloorY - 10,
-      depthRange ? depthRange[1] * WORLD_HEIGHT - 16 : currentFloorY - 10
+      currentFloorY - npcHalfH - floorClearance,
+      depthRange ? depthRange[1] * WORLD_HEIGHT - 16 : currentFloorY - npcHalfH - floorClearance
     );
     if (npc.y < minY) {
       npc.y = minY;
@@ -775,14 +792,13 @@ function drawBackground() {
 
   // Subtle depth caption on the solid bottom substrate
   if (currentFloorY < WORLD_HEIGHT - 10) {
-    const maxFeet = currentLake.maxDepthFeet || 200;
-    const shelfFeet = Math.round((currentFloorY / Math.max(1, WORLD_HEIGHT)) * maxFeet);
-    const nextFeet = Math.round((getTargetFloorY(level + 1) / Math.max(1, WORLD_HEIGHT)) * maxFeet);
+    const stage = getActiveStage(level);
+    const nextStage = getActiveStage(level + 1);
     ctx.fillStyle = 'rgba(203, 213, 225, 0.85)';
     ctx.font = '700 14px system-ui, sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText(
-      `Lakebed Shelf: ${shelfFeet} ft • Grow to Level ${level + 1} to descend to ${nextFeet} ft`,
+      `Lakebed Shelf: ${stage.maxFeet} ft • Grow to Level ${level + 1} to descend to ${nextStage.maxFeet} ft`,
       cameraX + WIDTH / 2,
       currentFloorY + 42
     );
@@ -794,8 +810,8 @@ function drawDepthGauge() {
   const gaugeX = 14;
   const gaugeTop = 108;
   const gaugeH = Math.max(120, HEIGHT - 140);
-  const maxFeet = currentLake.maxDepthFeet || 200;
-  const currentFeet = Math.round((player.y / Math.max(1, WORLD_HEIGHT)) * maxFeet);
+  const stage = getActiveStage(level);
+  const currentFeet = Math.round((player.y / Math.max(1, currentFloorY)) * stage.maxFeet);
 
   ctx.save();
   ctx.fillStyle = 'rgba(5, 19, 31, 0.72)';

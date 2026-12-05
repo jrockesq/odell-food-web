@@ -7,9 +7,40 @@ export const LAKE_REGISTRY = {
     worldHeight: 1800,
     maxDepthFeet: 200,
     fullDepthScreens: 1.85,
-    levelFloorScreens: [0.55, 0.85, 1.15, 1.85],
     levelThresholds: [0, 100, 260, 480],
     levelStepAfter4: 250,
+    stages: [
+      {
+        level: 1,
+        floorScreens: 0.5,
+        maxFeet: 45,
+        label: 'Littoral Cobble & Shallows',
+        allowedSpecies: ['zooplankton', 'midge_larvae', 'bonneville_cisco', 'common_carp', 'white_pelican']
+      },
+      {
+        level: 2,
+        floorScreens: 0.8,
+        maxFeet: 90,
+        label: 'Upper Pelagic Slope',
+        allowedSpecies: ['zooplankton', 'midge_larvae', 'bonneville_cisco', 'bonneville_whitefish', 'common_carp', 'rainbow_trout', 'white_pelican']
+      },
+      {
+        level: 3,
+        floorScreens: 1.15,
+        maxFeet: 135,
+        label: 'Thermocline & Mid-Lake',
+        maxPredatorInches: 20,
+        allowedSpecies: ['zooplankton', 'midge_larvae', 'bonneville_cisco', 'bonneville_whitefish', 'common_carp', 'rainbow_trout', 'bear_lake_cutthroat', 'downrigger_lure', 'lake_trout', 'white_pelican']
+      },
+      {
+        level: 4,
+        floorScreens: 1.85,
+        maxFeet: 200,
+        label: 'Profundal & Abyssal Cobble',
+        maxPredatorInches: 32,
+        allowedSpecies: ['zooplankton', 'midge_larvae', 'bonneville_cisco', 'bonneville_whitefish', 'bear_lake_sculpin', 'common_carp', 'rainbow_trout', 'bear_lake_cutthroat', 'downrigger_lure', 'lake_trout', 'white_pelican']
+      }
+    ],
     levelSubtitles: {
       1: 'Calm Shallows — Few Predators',
       2: 'Pelican Dives & Second Lake Trout',
