@@ -262,6 +262,18 @@ function saveUnlocks(set) {
   }
 }
 
+function unlockSpeciesForCurrentLake(speciesId) {
+  if (!speciesId) return false;
+  const set = getUnlockedSet();
+  const isNew = !set.has(speciesId);
+  if (isNew) {
+    set.add(speciesId);
+  }
+  saveUnlocks(set);
+  renderSpeciesCards();
+  return isNew;
+}
+
 function unlockSpeciesIds(ids) {
   const set = getUnlockedSet();
   let changed = false;
@@ -271,7 +283,10 @@ function unlockSpeciesIds(ids) {
       changed = true;
     }
   }
-  if (changed) saveUnlocks(set);
+  if (changed) {
+    saveUnlocks(set);
+    renderSpeciesCards();
+  }
   return changed;
 }
 
@@ -292,7 +307,8 @@ function openSpeciesMenu() {
 switchFishBtn?.addEventListener('click', () => {
   const nextUnlock = player ? getNextUnlockForSpecies(player.species.id) : null;
   const nextSp = nextUnlock ? SPECIES_REGISTRY[nextUnlock.nextSpeciesId] : null;
-  if (nextSp && getUnlockedSet().has(nextSp.id)) {
+  if (nextSp && (getUnlockedSet().has(nextSp.id) || (player && player.lengthInches >= nextUnlock.unlockInches - 0.001))) {
+    unlockSpeciesForCurrentLake(nextSp.id);
     startGame(nextSp);
   } else {
     openSpeciesMenu();
@@ -332,6 +348,7 @@ function renderSpeciesCards() {
 }
 
 function startGame(species) {
+  unlockSpeciesForCurrentLake(species.id);
   WORLD_WIDTH = currentLake.worldWidth || 2400;
   WORLD_HEIGHT = Math.round(HEIGHT * (currentLake.fullDepthScreens || 1.85));
   level = 1;
@@ -695,7 +712,7 @@ function checkUnlockProgress() {
   const nextUnlock = getNextUnlockForSpecies(player.species.id);
   if (!nextUnlock) return;
   if (player.lengthInches >= nextUnlock.unlockInches - 0.001) {
-    if (unlockSpeciesIds([nextUnlock.nextSpeciesId])) {
+    if (unlockSpeciesForCurrentLake(nextUnlock.nextSpeciesId)) {
       showUnlockAlert(nextUnlock.nextSpeciesId);
     }
   }
@@ -1460,6 +1477,7 @@ restartBtn.addEventListener('click', () => {
   gameoverOverlay.classList.add('hidden');
   hudEl.classList.add('hidden');
   startOverlay.classList.remove('hidden');
+  renderSpeciesCards();
   state = 'menu';
 });
 
