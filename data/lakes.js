@@ -1,8 +1,18 @@
 export const LAKE_REGISTRY = {
   bear_lake: {
     id: 'bear_lake',
-    name: 'Bear Lake (UT / ID)',
+    name: 'Bear Lake (ID/UT — Deep 200 ft Tectonic Lake)',
     subtitle: 'Turquoise limestone-rich alpine lake with 4 endemic fish species',
+    unlockStorageKey: 'odell_bear_lake_unlocks_v2',
+    starterIds: ['bear_lake_sculpin'],
+    unlockChain: {
+      bear_lake_sculpin: { id: 'bonneville_cisco', atInches: 6.0 },
+      bonneville_cisco: { id: 'bonneville_whitefish', atInches: 9.5 },
+      bonneville_whitefish: { id: 'rainbow_trout', atInches: 14.0 },
+      rainbow_trout: { id: 'bear_lake_cutthroat', atInches: 18.0 },
+      bear_lake_cutthroat: { id: 'lake_trout', atInches: 22.0 }
+    },
+    substrateTheme: 'sandy_marl',
     worldWidth: 2400,
     worldHeight: 1800,
     maxDepthFeet: 200,
@@ -98,6 +108,109 @@ export const LAKE_REGISTRY = {
       'midge_larvae',
       'white_pelican',
       'downrigger_lure'
+    ]
+  },
+  blackfoot_reservoir: {
+    id: 'blackfoot_reservoir',
+    name: 'Blackfoot Reservoir (ID — Shallow 40 ft Weed & Rock Basin)',
+    subtitle: 'Warm productive weedbeds, rocky points, signal crayfish, and bass',
+    unlockStorageKey: 'odell_blackfoot_unlocks_v1',
+    starterIds: ['utah_chub'],
+    unlockChain: {
+      utah_chub: { id: 'smallmouth_bass', atInches: 8.0 },
+      smallmouth_bass: { id: 'rainbow_trout', atInches: 13.5 },
+      rainbow_trout: { id: 'bear_lake_cutthroat', atInches: 17.5 },
+      bear_lake_cutthroat: { id: 'largemouth_bass', atInches: 21.0 }
+    },
+    substrateTheme: 'weed_mud',
+    worldWidth: 2400,
+    worldHeight: 768,
+    maxDepthFeet: 40,
+    fullDepthScreens: 1.0,
+    levelThresholds: [0, 100, 260, 480],
+    levelStepAfter4: 250,
+    stages: [
+      {
+        level: 1,
+        floorScreens: 0.55,
+        maxFeet: 14,
+        label: 'Shoreline Weedbeds (0–14 ft)',
+        allowedSpecies: ['zooplankton', 'midge_larvae', 'utah_chub', 'signal_crayfish', 'common_carp', 'osprey']
+      },
+      {
+        level: 2,
+        floorScreens: 0.75,
+        maxFeet: 24,
+        label: 'Macrophyte Flats (0–24 ft)',
+        allowedSpecies: ['zooplankton', 'midge_larvae', 'utah_chub', 'signal_crayfish', 'common_carp', 'smallmouth_bass', 'rainbow_trout', 'osprey']
+      },
+      {
+        level: 3,
+        floorScreens: 0.88,
+        maxFeet: 32,
+        label: 'Rocky Points (0–32 ft)',
+        maxPredatorInches: 18,
+        allowedSpecies: ['zooplankton', 'midge_larvae', 'utah_chub', 'signal_crayfish', 'common_carp', 'smallmouth_bass', 'rainbow_trout', 'bear_lake_cutthroat', 'osprey']
+      },
+      {
+        level: 4,
+        floorScreens: 1.0,
+        maxFeet: 40,
+        label: 'Main Reservoir Channel (0–40 ft)',
+        maxPredatorInches: 24,
+        allowedSpecies: ['zooplankton', 'midge_larvae', 'utah_chub', 'signal_crayfish', 'common_carp', 'smallmouth_bass', 'rainbow_trout', 'bear_lake_cutthroat', 'largemouth_bass', 'osprey']
+      }
+    ],
+    backgrounds: {
+      skyline: 'assets/backgrounds/bear_lake_skyline.png',
+      midwater: 'assets/backgrounds/bear_lake_midwater.png',
+      lakebed: 'assets/backgrounds/bear_lake_lakebed.png'
+    },
+    depthZones: [
+      {
+        id: 'surface',
+        name: 'Shoreline Weedbeds (0–14 ft)',
+        minNorm: 0.0,
+        maxNorm: 0.35,
+        tintTop: '#2dd4bf',
+        tintBottom: '#0f766e'
+      },
+      {
+        id: 'littoral',
+        name: 'Macrophyte Flats (14–24 ft)',
+        minNorm: 0.35,
+        maxNorm: 0.65,
+        tintTop: '#0f766e',
+        tintBottom: '#115e59'
+      },
+      {
+        id: 'pelagic',
+        name: 'Rocky Points (24–32 ft)',
+        minNorm: 0.65,
+        maxNorm: 0.85,
+        tintTop: '#115e59',
+        tintBottom: '#134e4a'
+      },
+      {
+        id: 'profundal',
+        name: 'Main Reservoir Channel (32–40 ft)',
+        minNorm: 0.85,
+        maxNorm: 1.0,
+        tintTop: '#134e4a',
+        tintBottom: '#042f2e'
+      }
+    ],
+    speciesIds: [
+      'utah_chub',
+      'smallmouth_bass',
+      'rainbow_trout',
+      'bear_lake_cutthroat',
+      'largemouth_bass',
+      'common_carp',
+      'zooplankton',
+      'midge_larvae',
+      'signal_crayfish',
+      'osprey'
     ]
   }
 };

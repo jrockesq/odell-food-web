@@ -192,32 +192,35 @@ function initLakeAndSpeciesUI() {
   renderSpeciesCards();
 }
 
-const UNLOCK_STORAGE_KEY = 'odell_bear_lake_unlocks_v2';
-const STARTER_IDS = ['bear_lake_sculpin'];
-
-function openSpeciesMenu() {
-  hudEl.classList.add('hidden');
-  gameoverOverlay.classList.add('hidden');
-  startOverlay.classList.remove('hidden');
-  renderSpeciesCards();
-  state = 'menu';
+function getLakeUnlockKey() {
+  return currentLake.unlockStorageKey || 'odell_bear_lake_unlocks_v2';
 }
 
-switchFishBtn?.addEventListener('click', openSpeciesMenu);
+function getLakeStarterIds() {
+  return currentLake.starterIds || ['bear_lake_sculpin'];
+}
+
+function getNextUnlockForSpecies(speciesId) {
+  if (currentLake.unlockChain && currentLake.unlockChain[speciesId]) {
+    return currentLake.unlockChain[speciesId];
+  }
+  return SPECIES_REGISTRY[speciesId]?.unlocksNext || null;
+}
 
 function getUnlockedSet() {
+  const starters = getLakeStarterIds();
   try {
-    const raw = localStorage.getItem(UNLOCK_STORAGE_KEY);
+    const raw = localStorage.getItem(getLakeUnlockKey());
     const parsed = raw ? JSON.parse(raw) : [];
-    return new Set([...STARTER_IDS, ...(Array.isArray(parsed) ? parsed : [])]);
+    return new Set([...starters, ...(Array.isArray(parsed) ? parsed : [])]);
   } catch {
-    return new Set(STARTER_IDS);
+    return new Set(starters);
   }
 }
 
 function saveUnlocks(set) {
   try {
-    localStorage.setItem(UNLOCK_STORAGE_KEY, JSON.stringify([...set]));
+    localStorage.setItem(getLakeUnlockKey(), JSON.stringify([...set]));
   } catch {
     // Ignore storage errors in private browsing
   }
@@ -242,10 +245,20 @@ unlockAllBtn?.addEventListener('click', () => {
   showFeedback('All species unlocked (Teacher / Demo Mode)!');
 });
 
-resetProgressBtn?.addEventListener('click', () => {
-  saveUnlocks(new Set(STARTER_IDS));
+function openSpeciesMenu() {
+  hudEl.classList.add('hidden');
+  gameoverOverlay.classList.add('hidden');
+  startOverlay.classList.remove('hidden');
   renderSpeciesCards();
-  showFeedback('Progress reset! Start with Bear Lake Sculpin.');
+  state = 'menu';
+}
+
+switchFishBtn?.addEventListener('click', openSpeciesMenu);
+
+resetProgressBtn?.addEventListener('click', () => {
+  saveUnlocks(new Set(getLakeStarterIds()));
+  renderSpeciesCards();
+  showFeedback(`Progress reset for ${currentLake.name}!`);
 });
 
 function renderSpeciesCards() {
@@ -318,24 +331,41 @@ function startGame(species) {
   cameraY = Math.max(0, Math.min(WORLD_HEIGHT - HEIGHT, player.y - HEIGHT / 2));
   npcs = [];
 
-  // Level 1: 9 edible prey (some near player's depth) + 1 surface white_pelican (zero lake_trout)
-  const level1Prey = [
-    'zooplankton',
-    'midge_larvae',
-    'zooplankton',
-    'midge_larvae',
-    'bonneville_cisco',
-    'common_carp',
-    'zooplankton',
-    'midge_larvae',
-    'bonneville_cisco'
-  ];
+  // Level 1: 9 edible prey + lake-specific shallow hazards
+  const level1Prey =
+    currentLake.id === 'blackfoot_reservoir'
+      ? [
+          'zooplankton',
+          'midge_larvae',
+          'utah_chub',
+          'signal_crayfish',
+          'zooplankton',
+          'midge_larvae',
+          'utah_chub',
+          'signal_crayfish',
+          'common_carp'
+        ]
+      : [
+          'zooplankton',
+          'midge_larvae',
+          'zooplankton',
+          'midge_larvae',
+          'bonneville_cisco',
+          'common_carp',
+          'zooplankton',
+          'midge_larvae',
+          'bonneville_cisco'
+        ];
   level1Prey.forEach((id, idx) => {
     spawnNpcById(id, id === 'common_carp' ? 6.0 : null, idx < 5 ? player.y : null);
   });
-  spawnNpcById('white_pelican');
-  spawnNpcById('bear_lake_cutthroat', Number((11 + Math.random() * 5).toFixed(1)));
-  spawnNpcById('rainbow_trout', Number((10 + Math.random() * 5).toFixed(1)));
+  if (currentLake.id === 'blackfoot_reservoir') {
+    spawnNpcById('osprey');
+  } else {
+    spawnNpcById('white_pelican');
+    spawnNpcById('bear_lake_cutthroat', Number((11 + Math.random() * 5).toFixed(1)));
+    spawnNpcById('rainbow_trout', Number((10 + Math.random() * 5).toFixed(1)));
+  }
 
   startOverlay.classList.add('hidden');
   gameoverOverlay.classList.add('hidden');
@@ -388,6 +418,8 @@ function spawnNpcById(speciesId, lengthOverride = null, nearY = null) {
   let spawnY;
   if (speciesId === 'midge_larvae') {
     spawnY = currentFloorY - 40 + Math.random() * 18;
+  } else if (speciesId === 'signal_crayfish') {
+    spawnY = currentFloorY - 34 + Math.random() * 14;
   } else {
     const range = species.preferredDepthRange;
     const minY = Math.max(24, range ? range[0] * WORLD_HEIGHT + 16 : zone.minNorm * WORLD_HEIGHT + 24);
@@ -421,7 +453,8 @@ function isEdiblePrey(npc) {
   return (
     npc.species.role === 'forage' ||
     npc.species.id === 'bonneville_cisco' ||
-    npc.species.id === 'bear_lake_sculpin'
+    npc.species.id === 'bear_lake_sculpin' ||
+    npc.species.id === 'utah_chub'
   );
 }
 
@@ -529,7 +562,7 @@ function checkLevelUp() {
   }
 
   // Sequential 1-by-1 trophic unlock ladder
-  const nextUnlock = player?.species.unlocksNext;
+  const nextUnlock = getNextUnlockForSpecies(player?.species.id);
   if (nextUnlock && player.lengthInches >= nextUnlock.atInches - 0.001) {
     if (unlockSpeciesIds([nextUnlock.id])) {
       showUnlockAlert(nextUnlock.id);
@@ -566,13 +599,14 @@ function updateHud() {
   if (!player) return;
   const milestone = getActiveDepthMilestone();
   hudZoneEl.textContent = milestone.label;
-  const nextUnlock = player.species.unlocksNext;
+  const nextUnlock = getNextUnlockForSpecies(player.species.id);
   const unlockedSet = getUnlockedSet();
   if (nextUnlock && !unlockedSet.has(nextUnlock.id)) {
     const nextName = SPECIES_REGISTRY[nextUnlock.id]?.name || nextUnlock.id;
     hudSizeEl.textContent = `Length: ${player.lengthInches.toFixed(1)} / ${nextUnlock.atInches.toFixed(1)} in (Next: ${nextName})`;
   } else {
-    const gapeMax = (player.lengthInches * 0.48).toFixed(1);
+    const gapeRatio = player.species.id === 'largemouth_bass' ? 0.56 : 0.48;
+    const gapeMax = (player.lengthInches * gapeRatio).toFixed(1);
     hudSizeEl.textContent = `Length: ${player.lengthInches.toFixed(1)} in (Prey ≤ ${gapeMax} in)`;
   }
   hudLevelEl.textContent = `LVL ${level}`;
@@ -617,6 +651,12 @@ function evaluateBiteOutcome(target) {
     }
   }
 
+  if (tid === 'signal_crayfish') {
+    if (pid !== 'smallmouth_bass' && pid !== 'largemouth_bass' && player.lengthInches < 16.0) {
+      return { status: 'spiny', reason: target.species.rejectReason || 'Sharp pincers! Spit out!' };
+    }
+  }
+
   if (
     tid === 'common_carp' &&
     target.lengthInches > 7.0 &&
@@ -625,8 +665,10 @@ function evaluateBiteOutcome(target) {
     return { status: 'spiny', reason: target.species.rejectReason || 'Too muddy/bony! Spit out!' };
   }
 
-  const effectiveLen = target.lengthInches * (target.species.gapeMultiplier || 1.0);
-  if (effectiveLen > player.lengthInches * 0.48) {
+  const effectiveMult = pid === 'smallmouth_bass' && tid === 'signal_crayfish' ? 1.0 : target.species.gapeMultiplier || 1.0;
+  const gapeRatio = pid === 'largemouth_bass' ? 0.56 : 0.48;
+  const effectiveLen = target.lengthInches * effectiveMult;
+  if (effectiveLen > player.lengthInches * gapeRatio) {
     return { status: 'too_big', reason: `Too big! (${target.lengthInches} in)` };
   }
 
@@ -732,7 +774,7 @@ function canPredatorEatPlayer(npc) {
   if (npc.species.id === 'downrigger_lure') {
     return player.species.threats.includes('downrigger_lure');
   }
-  if (npc.species.id === 'white_pelican') {
+  if (npc.species.id === 'white_pelican' || npc.species.id === 'osprey') {
     return player.y < 240 && player.lengthInches >= (npc.species.minPreyInches || 6.5);
   }
   if (!npc.species.diet.includes(player.species.id)) {
@@ -987,13 +1029,16 @@ function drawBackground(timeMs = 0) {
     }
   }
 
-  // Subtle swaying pixel-art pondweed shoots in shallow water (maxFeet <= 50)
+  // Subtle swaying pixel-art pondweed shoots in shallow water or weed_mud lakes
   const milestone = getActiveDepthMilestone();
-  if (milestone.maxFeet <= 50) {
-    ctx.fillStyle = '#15803d';
-    for (let x = startTileX + 18; x < cameraX + WIDTH + 60; x += 108) {
+  const isWeedLake = currentLake.substrateTheme === 'weed_mud';
+  if (milestone.maxFeet <= 50 || isWeedLake) {
+    ctx.fillStyle = isWeedLake ? '#166534' : '#15803d';
+    const spacing = isWeedLake ? 66 : 108;
+    const maxH = isWeedLake ? 54 : 27;
+    for (let x = startTileX + 18; x < cameraX + WIDTH + 60; x += spacing) {
       const sway = Math.round(Math.sin(timeMs * 0.003 + x * 0.05) * 3);
-      for (let h = 0; h < 27; h += 3) {
+      for (let h = 0; h < maxH; h += 3) {
         ctx.fillRect(x + (h > 12 ? sway : 0), Math.round(currentFloorY - h - 3), 3, 3);
       }
     }
