@@ -534,7 +534,12 @@ function isEdiblePrey(npc) {
     npc.species.id === 'bonneville_cisco' ||
     npc.species.id === 'bear_lake_sculpin' ||
     npc.species.id === 'mottled_sculpin' ||
-    npc.species.id === 'utah_chub'
+    npc.species.id === 'utah_chub' ||
+    npc.species.id === 'speckled_dace' ||
+    npc.species.id === 'longnose_dace' ||
+    npc.species.id === 'redside_shiner' ||
+    npc.species.id === 'fathead_minnow' ||
+    npc.species.id === 'utah_sucker'
   );
 }
 
@@ -589,6 +594,15 @@ function maintainTrophicForage() {
     if (currentLake.id === 'snake_river') {
       while (countActiveSpecies('mottled_sculpin') < 4) {
         spawnNpcById('mottled_sculpin', Number((2.8 + Math.random() * 2.0).toFixed(1)));
+      }
+      const minnowIds = ['speckled_dace', 'longnose_dace', 'redside_shiner', 'fathead_minnow'];
+      const activeMinnows = minnowIds.reduce((sum, id) => sum + countActiveSpecies(id), 0);
+      for (let m = activeMinnows; m < 6; m++) {
+        const pick = minnowIds[m % minnowIds.length];
+        spawnNpcById(pick, Number((2.2 + Math.random() * 2.0).toFixed(1)));
+      }
+      while (countActiveSpecies('utah_sucker') < 3) {
+        spawnNpcById('utah_sucker', Number((4.5 + Math.random() * 3.0).toFixed(1)));
       }
     }
     while (countActiveSpecies('common_carp') < 3) {
@@ -651,9 +665,20 @@ function spawnReplacementNpc(expiredNpc) {
   const milestone = getActiveDepthMilestone();
   const allowed = getAllowedSpeciesForDepth(milestone.maxFeet);
   if (isEdiblePrey(expiredNpc)) {
-    let preyPool = ['zooplankton', 'midge_larvae', 'bonneville_cisco', 'bear_lake_sculpin', 'utah_chub', 'signal_crayfish'].filter(
-      (id) => allowed.has(id) && currentLake.speciesIds.includes(id)
-    );
+    let preyPool = [
+      'zooplankton',
+      'midge_larvae',
+      'bonneville_cisco',
+      'bear_lake_sculpin',
+      'mottled_sculpin',
+      'utah_chub',
+      'speckled_dace',
+      'longnose_dace',
+      'redside_shiner',
+      'fathead_minnow',
+      'utah_sucker',
+      'signal_crayfish'
+    ].filter((id) => allowed.has(id) && currentLake.speciesIds.includes(id));
     if (player && player.lengthInches > 12.0) {
       preyPool = preyPool.filter((id) => id !== 'zooplankton');
       if (currentLake.speciesIds.includes('bonneville_cisco') && countActiveSpecies('bonneville_cisco') < 8) {
@@ -843,7 +868,7 @@ function evaluateBiteOutcome(target) {
   }
 
   const effectiveMult = pid === 'smallmouth_bass' && tid === 'signal_crayfish' ? 1.0 : target.species.gapeMultiplier || 1.0;
-  const gapeRatio = pid === 'largemouth_bass' ? 0.56 : 0.48;
+  const gapeRatio = player.species.gapeRatio ?? (pid === 'largemouth_bass' ? 0.56 : 0.48);
   const effectiveLen = target.lengthInches * effectiveMult;
   if (effectiveLen > player.lengthInches * gapeRatio) {
     return { status: 'too_big', reason: `Too big! (${target.lengthInches} in)` };

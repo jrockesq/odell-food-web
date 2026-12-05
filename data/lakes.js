@@ -244,14 +244,14 @@ export const LAKE_REGISTRY = {
         floorScreens: 0.62,
         maxFeet: 12,
         label: 'Slackwater Eddies (0–12 ft)',
-        allowedSpecies: ['zooplankton', 'midge_larvae', 'mottled_sculpin', 'utah_chub', 'signal_crayfish', 'smallmouth_bass', 'channel_catfish', 'rainbow_trout', 'osprey', 'white_pelican']
+        allowedSpecies: ['zooplankton', 'midge_larvae', 'mottled_sculpin', 'utah_chub', 'speckled_dace', 'longnose_dace', 'redside_shiner', 'fathead_minnow', 'utah_sucker', 'signal_crayfish', 'smallmouth_bass', 'channel_catfish', 'rainbow_trout', 'osprey', 'white_pelican']
       },
       {
         level: 2,
         floorScreens: 0.75,
         maxFeet: 20,
         label: 'Riffle & Boulder Seams (0–20 ft)',
-        allowedSpecies: ['zooplankton', 'midge_larvae', 'mottled_sculpin', 'utah_chub', 'signal_crayfish', 'common_carp', 'smallmouth_bass', 'channel_catfish', 'rainbow_trout', 'cutbow', 'white_sturgeon', 'rapala_lure', 'osprey', 'white_pelican']
+        allowedSpecies: ['zooplankton', 'midge_larvae', 'mottled_sculpin', 'utah_chub', 'speckled_dace', 'longnose_dace', 'redside_shiner', 'fathead_minnow', 'utah_sucker', 'signal_crayfish', 'common_carp', 'smallmouth_bass', 'channel_catfish', 'rainbow_trout', 'cutbow', 'white_sturgeon', 'rapala_lure', 'osprey', 'white_pelican']
       },
       {
         level: 3,
@@ -259,7 +259,7 @@ export const LAKE_REGISTRY = {
         maxFeet: 28,
         label: 'Main Current Channel (0–28 ft)',
         maxPredatorInches: 24,
-        allowedSpecies: ['zooplankton', 'midge_larvae', 'mottled_sculpin', 'utah_chub', 'signal_crayfish', 'common_carp', 'smallmouth_bass', 'channel_catfish', 'rainbow_trout', 'cutbow', 'white_sturgeon', 'rapala_lure', 'osprey', 'white_pelican']
+        allowedSpecies: ['zooplankton', 'midge_larvae', 'mottled_sculpin', 'utah_chub', 'speckled_dace', 'longnose_dace', 'redside_shiner', 'fathead_minnow', 'utah_sucker', 'signal_crayfish', 'common_carp', 'smallmouth_bass', 'channel_catfish', 'rainbow_trout', 'cutbow', 'white_sturgeon', 'rapala_lure', 'osprey', 'white_pelican']
       },
       {
         level: 4,
@@ -267,7 +267,7 @@ export const LAKE_REGISTRY = {
         maxFeet: 35,
         label: 'Deep Sturgeon Hole (0–35 ft)',
         maxPredatorInches: 60,
-        allowedSpecies: ['zooplankton', 'midge_larvae', 'mottled_sculpin', 'utah_chub', 'signal_crayfish', 'common_carp', 'smallmouth_bass', 'channel_catfish', 'rainbow_trout', 'cutbow', 'white_sturgeon', 'rapala_lure', 'osprey', 'white_pelican']
+        allowedSpecies: ['zooplankton', 'midge_larvae', 'mottled_sculpin', 'utah_chub', 'speckled_dace', 'longnose_dace', 'redside_shiner', 'fathead_minnow', 'utah_sucker', 'signal_crayfish', 'common_carp', 'smallmouth_bass', 'channel_catfish', 'rainbow_trout', 'cutbow', 'white_sturgeon', 'rapala_lure', 'osprey', 'white_pelican']
       }
     ],
     backgrounds: {
@@ -284,6 +284,11 @@ export const LAKE_REGISTRY = {
     speciesIds: [
       'mottled_sculpin',
       'utah_chub',
+      'speckled_dace',
+      'longnose_dace',
+      'redside_shiner',
+      'fathead_minnow',
+      'utah_sucker',
       'smallmouth_bass',
       'channel_catfish',
       'rainbow_trout',
