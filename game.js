@@ -77,6 +77,7 @@ let feedbackTimer = null;
 let levelBannerTimer = null;
 let unlockBannerTimer = null;
 let flashFrames = 0;
+let forageTick = 0;
 
 const touchControls = new TouchControls({
   container: document.getElementById('touch-controls'),
@@ -424,14 +425,72 @@ function isEdiblePrey(npc) {
   );
 }
 
+function spawnCiscoSchool(centerY = null) {
+  const fromLeft = Math.random() < 0.5;
+  const baseX = fromLeft ? 40 : WORLD_WIDTH - 40;
+  const baseY =
+    centerY !== null
+      ? centerY
+      : Math.min(currentFloorY - 40, (0.2 + Math.random() * 0.45) * WORLD_HEIGHT);
+  const ciscoSpecies = SPECIES_REGISTRY.bonneville_cisco;
+  if (!ciscoSpecies) return;
+
+  for (let i = 0; i < 3; i++) {
+    const len = Number((4.5 + Math.random() * 4.0).toFixed(1));
+    npcs.push({
+      species: ciscoSpecies,
+      lengthInches: len,
+      seed: Math.random() * 100,
+      x: Math.max(20, Math.min(WORLD_WIDTH - 20, baseX + (i - 1) * 44)),
+      y: Math.max(30, Math.min(currentFloorY - 32, baseY + (i - 1) * 18)),
+      vx: (fromLeft ? 1 : -1) * ciscoSpecies.speed * (0.85 + Math.random() * 0.2),
+      vy: (Math.random() - 0.5) * 0.3,
+      facing: fromLeft ? 1 : -1,
+      aiState: 'patrol',
+      aiTimer: 0
+    });
+  }
+}
+
+function maintainTrophicForage() {
+  if (!player) return;
+  const pid = player.species.id;
+  const isPiscivore =
+    pid === 'bear_lake_cutthroat' || pid === 'rainbow_trout' || pid === 'lake_trout';
+
+  // Cap zooplankton to 1 background cluster once player > 12.0 in
+  if (player.lengthInches > 12.0) {
+    let seenPlankton = 0;
+    npcs = npcs.filter((n) => {
+      if (n.species.id !== 'zooplankton') return true;
+      seenPlankton++;
+      return seenPlankton <= 1;
+    });
+  }
+
+  // Abundant gape-matched pelagic forage for >= 7.5 in piscivores
+  if (isPiscivore && player.lengthInches >= 7.5) {
+    if (countActiveSpecies('bonneville_cisco') < 6) {
+      spawnCiscoSchool();
+    }
+    while (countActiveSpecies('bonneville_whitefish') < 2) {
+      spawnNpcById('bonneville_whitefish', Number((5.0 + Math.random() * 3.5).toFixed(1)));
+    }
+  }
+}
+
 function spawnReplacementNpc(expiredNpc) {
   const milestone = getActiveDepthMilestone();
   const allowed = getAllowedSpeciesForDepth(milestone.maxFeet);
   if (isEdiblePrey(expiredNpc)) {
-    const preyPool = ['zooplankton', 'midge_larvae', 'bonneville_cisco', 'bear_lake_sculpin'].filter((id) =>
+    let preyPool = ['zooplankton', 'midge_larvae', 'bonneville_cisco', 'bear_lake_sculpin'].filter((id) =>
       allowed.has(id)
     );
-    const id = preyPool[Math.floor(Math.random() * preyPool.length)] || 'zooplankton';
+    if (player && player.lengthInches > 12.0) {
+      preyPool = preyPool.filter((id) => id !== 'zooplankton');
+      if (countActiveSpecies('bonneville_cisco') < 8) preyPool.push('bonneville_cisco', 'bonneville_cisco');
+    }
+    const id = preyPool[Math.floor(Math.random() * preyPool.length)] || 'bonneville_cisco';
     const nearY = Math.random() < 0.55 && player ? player.y : null;
     setTimeout(() => {
       if (state === 'playing') spawnNpcById(id, null, nearY);
@@ -782,6 +841,11 @@ function update() {
   if (stamina <= 0) {
     endGame('Out of Stamina!', `You ran out of energy as ${player.species.name}.`);
     return;
+  }
+
+  forageTick++;
+  if (forageTick % 90 === 0) {
+    maintainTrophicForage();
   }
 
   const lungeLevelMult = 1 + (level - 1) * 0.06;

@@ -46,7 +46,7 @@ export const SPECIES_REGISTRY = {
     depthPath: [
       { minInches: 0, maxFeet: 30, floorScreens: 0.5, label: 'Protected Bay Shallows (0–30 ft)' },
       { minInches: 5.5, maxFeet: 65, floorScreens: 0.78, label: 'Upper Pelagic (0–65 ft)' },
-      { minInches: 8.5, maxFeet: 95, floorScreens: 0.95, label: 'Mid-Pelagic Schooling Zone (0–95 ft)' }
+      { minInches: 8.5, maxFeet: 115, floorScreens: 1.1, label: 'Mid-Pelagic Schooling Zone (0–115 ft)' }
     ],
     unlockRequirement: 'Grow Bear Lake Sculpin to 6.0 in to unlock',
     unlocksNext: { id: 'bonneville_whitefish', atInches: 9.5 },
@@ -76,8 +76,8 @@ export const SPECIES_REGISTRY = {
     preferredDepthRange: [0.12, 0.68],
     depthPath: [
       { minInches: 0, maxFeet: 30, floorScreens: 0.5, label: 'Protected Bay Shallows (0–30 ft)' },
-      { minInches: 6.0, maxFeet: 75, floorScreens: 0.8, label: 'Upper Pelagic (0–75 ft)' },
-      { minInches: 10.0, maxFeet: 125, floorScreens: 1.15, label: 'Deep Pelagic Slope (0–125 ft)' }
+      { minInches: 6.0, maxFeet: 80, floorScreens: 0.85, label: 'Upper Pelagic (0–80 ft)' },
+      { minInches: 11.0, maxFeet: 155, floorScreens: 1.45, label: 'Deep Pelagic & Profundal Slope (0–155 ft)' }
     ],
     unlockRequirement: 'Grow Bonneville Cisco to 9.5 in to unlock',
     unlocksNext: { id: 'rainbow_trout', atInches: 14.0 },
@@ -108,9 +108,9 @@ export const SPECIES_REGISTRY = {
     preferredDepthRange: [0.12, 0.68],
     depthPath: [
       { minInches: 0, maxFeet: 25, floorScreens: 0.48, label: 'Nursery Shallows (0–25 ft)' },
-      { minInches: 7.5, maxFeet: 60, floorScreens: 0.72, label: 'Littoral Weedline (0–60 ft)' },
-      { minInches: 12.5, maxFeet: 115, floorScreens: 1.05, label: 'Open Pelagic (0–115 ft)' },
-      { minInches: 17.5, maxFeet: 165, floorScreens: 1.5, label: 'Thermocline Drop-Off (0–165 ft)' }
+      { minInches: 7.5, maxFeet: 65, floorScreens: 0.78, label: 'Littoral Weedline (0–65 ft)' },
+      { minInches: 11.5, maxFeet: 125, floorScreens: 1.25, label: 'Open Pelagic (0–125 ft)' },
+      { minInches: 15.5, maxFeet: 200, floorScreens: 1.85, label: 'Full Pelagic & Profundal (0–200 ft)' }
     ],
     unlockRequirement: 'Grow Rainbow Trout to 18.0 in to unlock',
     unlocksNext: { id: 'lake_trout', atInches: 22.0 },
@@ -142,8 +142,8 @@ export const SPECIES_REGISTRY = {
     depthPath: [
       { minInches: 0, maxFeet: 25, floorScreens: 0.48, label: 'Nursery Shallows (0–25 ft)' },
       { minInches: 7.5, maxFeet: 60, floorScreens: 0.72, label: 'Littoral Weedline (0–60 ft)' },
-      { minInches: 12.0, maxFeet: 105, floorScreens: 0.98, label: 'Open Pelagic (0–105 ft)' },
-      { minInches: 16.0, maxFeet: 135, floorScreens: 1.22, label: 'Lower Pelagic (0–135 ft)' }
+      { minInches: 11.5, maxFeet: 115, floorScreens: 1.1, label: 'Open Pelagic (0–115 ft)' },
+      { minInches: 15.0, maxFeet: 180, floorScreens: 1.65, label: 'Deep Pelagic Slope (0–180 ft)' }
     ],
     unlockRequirement: 'Grow Bonneville Whitefish to 14.0 in to unlock',
     unlocksNext: { id: 'bear_lake_cutthroat', atInches: 18.0 },
