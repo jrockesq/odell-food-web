@@ -220,7 +220,7 @@ export const LAKE_REGISTRY = {
     id: 'snake_river',
     name: 'Snake River — American Falls / Massacre Rocks',
     subtitle: '35 ft Basalt Boulders, River Current & White Sturgeon',
-    unlockStorageKey: 'odell_snake_river_unlocks_v2',
+    unlockStorageKey: 'odell_snake_river_unlocks_v3',
     starterIds: ['mottled_sculpin'],
     unlockChain: {
       mottled_sculpin: { id: 'utah_chub', atInches: 5.5 },

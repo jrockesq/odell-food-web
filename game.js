@@ -873,9 +873,15 @@ function performEatStrike() {
     if (player.lengthInches >= unlockThreshold) {
       player.lengthInches = Math.min(
         trophyMax,
-        Number((player.lengthInches + baseGrowth * 0.18).toFixed(2))
+        Number((player.lengthInches + baseGrowth * 0.38).toFixed(2))
       );
-      player.girthScale = Math.min(1.38, Number(((player.girthScale || 1.0) + 0.025).toFixed(3)));
+      const girthStart = unlockThreshold + (trophyMax - unlockThreshold) * 0.3;
+      if (player.lengthInches > girthStart) {
+        const t = Math.max(0, Math.min(1, (player.lengthInches - girthStart) / Math.max(1, trophyMax - girthStart)));
+        player.girthScale = Number((1.0 + t * 0.36).toFixed(3));
+      } else {
+        player.girthScale = 1.0;
+      }
     } else {
       player.lengthInches = Math.min(
         trophyMax,
