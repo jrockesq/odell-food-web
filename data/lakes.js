@@ -5,7 +5,9 @@ export const LAKE_REGISTRY = {
     subtitle: 'Turquoise limestone-rich alpine lake with 4 endemic fish species',
     worldWidth: 2400,
     worldHeight: 1800,
-    maxDepthFeet: 150,
+    maxDepthFeet: 200,
+    fullDepthScreens: 1.85,
+    levelFloorScreens: [0.55, 0.85, 1.15, 1.85],
     levelThresholds: [0, 100, 260, 480],
     levelStepAfter4: 250,
     levelSubtitles: {
@@ -22,33 +24,33 @@ export const LAKE_REGISTRY = {
     depthZones: [
       {
         id: 'surface',
-        name: 'Surface / Sunlit',
-        yStart: 0,
-        yEnd: 380,
+        name: 'Littoral Shallows (0–40 ft)',
+        minNorm: 0.0,
+        maxNorm: 0.2,
         tintTop: '#38bdf8',
         tintBottom: '#14b8a6'
       },
       {
         id: 'littoral',
-        name: 'Littoral / Shallows',
-        yStart: 380,
-        yEnd: 820,
+        name: 'Upper Pelagic (40–90 ft)',
+        minNorm: 0.2,
+        maxNorm: 0.45,
         tintTop: '#14b8a6',
         tintBottom: '#0d9488'
       },
       {
         id: 'pelagic',
-        name: 'Pelagic / Open Turquoise',
-        yStart: 820,
-        yEnd: 1320,
+        name: 'Lower Pelagic / Thermocline (90–140 ft)',
+        minNorm: 0.45,
+        maxNorm: 0.7,
         tintTop: '#0d9488',
         tintBottom: '#0f4c6c'
       },
       {
         id: 'profundal',
-        name: 'Profundal & Abyssal Cobble',
-        yStart: 1320,
-        yEnd: 1800,
+        name: 'Profundal & Abyssal Cobble (140–200 ft)',
+        minNorm: 0.7,
+        maxNorm: 1.0,
         tintTop: '#0f4c6c',
         tintBottom: '#072236'
       }

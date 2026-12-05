@@ -40,7 +40,9 @@ const feedbackBannerEl = document.getElementById('feedback-banner');
 let WIDTH = 1366;
 let HEIGHT = 768;
 let WORLD_WIDTH = 2400;
-let WORLD_HEIGHT = 1800;
+let WORLD_HEIGHT = 1420;
+let currentFloorY = 420;
+let targetFloorY = 420;
 
 function resizeCanvas() {
   const container = document.getElementById('game-container');
@@ -85,8 +87,9 @@ touchToggleBtn.addEventListener('click', () => {
 });
 
 function getZoneAtY(y) {
+  const norm = Math.max(0, Math.min(1, y / Math.max(1, WORLD_HEIGHT)));
   return (
-    currentLake.depthZones.find((z) => y >= z.yStart && y < z.yEnd) ||
+    currentLake.depthZones.find((z) => norm >= z.minNorm && norm < z.maxNorm) ||
     currentLake.depthZones[currentLake.depthZones.length - 1]
   );
 }
@@ -111,15 +114,22 @@ function showFeedback(text) {
   }, 2200);
 }
 
+function getTargetFloorY(lvl) {
+  const floors = currentLake.levelFloorScreens || [0.55, 0.85, 1.15, 1.85];
+  const screens = floors[Math.min(lvl - 1, floors.length - 1)];
+  return Math.round(HEIGHT * screens);
+}
+
 function showLevelBanner(lvl) {
   const subs = currentLake.levelSubtitles || {};
+  const floorFeet = Math.round((getTargetFloorY(lvl) / Math.max(1, WORLD_HEIGHT)) * (currentLake.maxDepthFeet || 200));
   levelBannerTitleEl.textContent = `LEVEL ${lvl}`;
-  levelBannerSubEl.textContent = subs[lvl] || `Escalating Predators (+${(lvl - 1) * 6}% Lunge Speed)`;
+  levelBannerSubEl.textContent = `Deeper Water Unlocked! (Down to ${floorFeet} ft) — ${subs[lvl] || 'Escalating Predators'}`;
   levelBannerEl.classList.remove('hidden');
   clearTimeout(levelBannerTimer);
   levelBannerTimer = setTimeout(() => {
     levelBannerEl.classList.add('hidden');
-  }, 2500);
+  }, 2600);
 }
 
 function initLakeAndSpeciesUI() {
@@ -210,13 +220,24 @@ function renderSpeciesCards() {
 
 function startGame(species) {
   WORLD_WIDTH = currentLake.worldWidth || 2400;
-  WORLD_HEIGHT = currentLake.worldHeight || 1800;
+  WORLD_HEIGHT = Math.round(HEIGHT * (currentLake.fullDepthScreens || 1.85));
+  level = 1;
+  targetFloorY = getTargetFloorY(1);
+  currentFloorY = targetFloorY;
+
   const startZone = getZoneById(species.preferredDepth);
   const startLength = Math.min(7.0, species.defaultLengthInches);
   const spawnRange = species.spawnDepthRange;
-  const spawnY = spawnRange
+  let spawnY = spawnRange
     ? ((spawnRange[0] + spawnRange[1]) / 2) * WORLD_HEIGHT
-    : (startZone.yStart + startZone.yEnd) / 2;
+    : ((startZone.minNorm + startZone.maxNorm) / 2) * WORLD_HEIGHT;
+
+  // Option A: Juvenile sculpin spawns on the Level 1 shallow cobble shelf
+  if (species.id === 'bear_lake_sculpin') {
+    spawnY = currentFloorY - 36;
+  } else {
+    spawnY = Math.min(spawnY, currentFloorY - 36);
+  }
 
   player = {
     species,
@@ -294,12 +315,16 @@ function spawnNpcById(speciesId, lengthOverride = null, nearY = null) {
         ? 40
         : WORLD_WIDTH - 40;
   const range = species.preferredDepthRange;
-  const minY = range ? range[0] * WORLD_HEIGHT + 16 : zone.yStart + 36;
-  const maxY = range ? range[1] * WORLD_HEIGHT - 16 : zone.yEnd - 36;
+  const minY = range ? range[0] * WORLD_HEIGHT + 16 : zone.minNorm * WORLD_HEIGHT + 24;
+  const maxY = Math.min(
+    currentFloorY - 24,
+    range ? range[1] * WORLD_HEIGHT - 16 : zone.maxNorm * WORLD_HEIGHT - 24
+  );
+  const safeMaxY = Math.max(minY + 12, maxY);
   const spawnY =
     nearY !== null
-      ? Math.max(minY, Math.min(maxY, nearY + (Math.random() - 0.5) * 260))
-      : minY + Math.random() * Math.max(24, maxY - minY);
+      ? Math.max(minY, Math.min(safeMaxY, nearY + (Math.random() - 0.5) * 220))
+      : minY + Math.random() * Math.max(12, safeMaxY - minY);
 
   npcs.push({
     species,
@@ -344,6 +369,7 @@ function checkLevelUp() {
   const nextThreshold = getNextLevelThreshold(level);
   if (score >= nextThreshold) {
     level++;
+    targetFloorY = getTargetFloorY(level);
     showLevelBanner(level);
 
     // Trophic tier unlocks
@@ -600,23 +626,26 @@ function update() {
     );
   const speedMult = (sprinting ? 1.75 : 1.0) * (player.schooling ? 1.15 : 1.0);
 
+  currentFloorY += (targetFloorY - currentFloorY) * 0.04;
+
   player.vx = dx * player.species.speed * speedMult;
   player.vy = dy * player.species.speed * speedMult;
   player.x = Math.max(30, Math.min(WORLD_WIDTH - 30, player.x + player.vx));
-  player.y = Math.max(30, Math.min(WORLD_HEIGHT - 36, player.y + player.vy));
+  player.y = Math.max(30, Math.min(currentFloorY - 28, player.y + player.vy));
   if (Math.abs(dx) > 0.05) player.facing = dx > 0 ? 1 : -1;
 
   player.camouflaged =
     player.species.id === 'bear_lake_sculpin' &&
     Math.hypot(player.vx, player.vy) < 0.8 &&
-    player.y / WORLD_HEIGHT > 0.8;
+    player.y >= currentFloorY - 80;
 
   if (player.strikeCooldown > 0) player.strikeCooldown--;
   if (player.chaseCooldown > 0) player.chaseCooldown--;
   if (player.diveCooldown > 0) player.diveCooldown--;
 
   const targetCamX = Math.max(0, Math.min(WORLD_WIDTH - WIDTH, player.x - WIDTH / 2));
-  const targetCamY = Math.max(0, Math.min(WORLD_HEIGHT - HEIGHT, player.y - HEIGHT / 2));
+  const maxCamY = Math.max(0, currentFloorY - HEIGHT);
+  const targetCamY = Math.max(0, Math.min(maxCamY, player.y - HEIGHT / 2));
   cameraX += (targetCamX - cameraX) * 0.12;
   cameraY += (targetCamY - cameraY) * 0.12;
 
@@ -712,19 +741,35 @@ function update() {
 
 function drawBackground() {
   for (const zone of currentLake.depthZones) {
-    const grad = ctx.createLinearGradient(0, zone.yStart, 0, zone.yEnd);
+    const yStart = zone.minNorm * WORLD_HEIGHT;
+    const yEnd = zone.maxNorm * WORLD_HEIGHT;
+    const grad = ctx.createLinearGradient(0, yStart, 0, yEnd);
     grad.addColorStop(0, zone.tintTop);
     grad.addColorStop(1, zone.tintBottom);
     ctx.fillStyle = grad;
-    ctx.fillRect(0, zone.yStart, WORLD_WIDTH, zone.yEnd - zone.yStart);
+    ctx.fillRect(0, yStart, WORLD_WIDTH, yEnd - yStart);
   }
 
-  // Cobble lakebed at bottom of world
+  // Dynamic cobble/gravel lakebed at currentFloorY
   ctx.fillStyle = '#0f293d';
   for (let x = 0; x < WORLD_WIDTH + 80; x += 80) {
     ctx.beginPath();
-    ctx.ellipse(x, WORLD_HEIGHT - 10, 42, 18, 0, 0, Math.PI * 2);
+    ctx.ellipse(x, currentFloorY - 6, 42, 16, 0, 0, Math.PI * 2);
     ctx.fill();
+  }
+
+  // Shaded Deep Drop-Off below currentFloorY
+  if (currentFloorY < WORLD_HEIGHT - 10) {
+    ctx.fillStyle = 'rgba(2, 8, 16, 0.72)';
+    ctx.fillRect(0, currentFloorY, WORLD_WIDTH, WORLD_HEIGHT - currentFloorY);
+    ctx.fillStyle = 'rgba(148, 163, 184, 0.85)';
+    ctx.font = '700 15px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(
+      `Deep Drop-Off — Reach Level ${level + 1} to Descend`,
+      cameraX + WIDTH / 2,
+      currentFloorY + 34
+    );
   }
 }
 
@@ -733,28 +778,28 @@ function drawDepthGauge() {
   const gaugeX = 14;
   const gaugeTop = 108;
   const gaugeH = Math.max(120, HEIGHT - 140);
-  const maxFeet = currentLake.maxDepthFeet || 150;
-  const currentFeet = Math.round((player.y / WORLD_HEIGHT) * maxFeet);
+  const maxFeet = currentLake.maxDepthFeet || 200;
+  const currentFeet = Math.round((player.y / Math.max(1, WORLD_HEIGHT)) * maxFeet);
 
   ctx.save();
   ctx.fillStyle = 'rgba(5, 19, 31, 0.72)';
   ctx.strokeStyle = 'rgba(94, 234, 212, 0.45)';
   ctx.lineWidth = 1.5;
   ctx.beginPath();
-  ctx.roundRect(gaugeX, gaugeTop, 42, gaugeH, 10);
+  ctx.roundRect(gaugeX, gaugeTop, 46, gaugeH, 10);
   ctx.fill();
   ctx.stroke();
 
-  const markerY = gaugeTop + 10 + (player.y / WORLD_HEIGHT) * (gaugeH - 20);
+  const markerY = gaugeTop + 10 + (player.y / Math.max(1, WORLD_HEIGHT)) * (gaugeH - 20);
   ctx.fillStyle = '#5eead4';
   ctx.beginPath();
-  ctx.arc(gaugeX + 21, markerY, 5, 0, Math.PI * 2);
+  ctx.arc(gaugeX + 23, markerY, 5, 0, Math.PI * 2);
   ctx.fill();
 
   ctx.fillStyle = '#f0f9ff';
   ctx.font = '700 11px system-ui, sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText(`${currentFeet} ft`, gaugeX + 21, gaugeTop + gaugeH - 6);
+  ctx.fillText(`${currentFeet} ft`, gaugeX + 23, gaugeTop + gaugeH - 6);
   ctx.restore();
 }
 
