@@ -77,6 +77,9 @@ function drawSingleEntity(ctx, entity, species, assetLoader, timeMs, x, y) {
     ctx.stroke();
     // Rigid crankbait nose-wiggle instead of smooth tail propulsion
     ctx.rotate(Math.sin(timeMs * 0.025) * 0.11);
+  } else if (species.rigidBody && entity.aiState === 'tailflip') {
+    // Crisp shell-pitch / tail-tuck tilt during backward caridoid escape
+    ctx.rotate(Math.sin(timeMs * 0.03) * 0.16 - 0.12);
   } else {
     ctx.rotate(bankAngle);
   }
@@ -84,7 +87,12 @@ function drawSingleEntity(ctx, entity, species, assetLoader, timeMs, x, y) {
   const girthScale = entity.girthScale || 1.0;
   if (img && img.naturalWidth > 0) {
     ctx.imageSmoothingEnabled = false;
-    drawSlicedSprite(ctx, img, displayWidth, girthScale, timeMs, waveSpeed, gait.amp);
+    if (species.rigidBody) {
+      const drawH = displayWidth * (img.naturalHeight / Math.max(1, img.naturalWidth)) * girthScale;
+      ctx.drawImage(img, Math.round(-displayWidth / 2), Math.round(-drawH / 2), Math.round(displayWidth), Math.round(drawH));
+    } else {
+      drawSlicedSprite(ctx, img, displayWidth, girthScale, timeMs, waveSpeed, gait.amp);
+    }
   } else {
     drawProceduralFallback(ctx, species, displayWidth, girthScale, timeMs, waveSpeed, gait.amp);
   }

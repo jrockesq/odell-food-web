@@ -447,7 +447,9 @@ function spawnNpcById(speciesId, lengthOverride = null, nearY = null) {
     } else if (currentLake.id === 'snake_river' && speciesId === 'smallmouth_bass') {
       lengthInches = Number((11 + Math.random() * 6).toFixed(1));
     } else if (currentLake.id === 'snake_river' && speciesId === 'channel_catfish') {
-      lengthInches = Number((15 + Math.random() * 11).toFixed(1));
+      lengthInches = Number((22 + Math.random() * 10).toFixed(1));
+    } else if (currentLake.id === 'snake_river' && speciesId === 'white_sturgeon') {
+      lengthInches = Number((34 + Math.random() * 30).toFixed(1));
     } else {
       lengthInches = Number((minL + Math.random() * (maxL - minL)).toFixed(1));
     }
@@ -551,13 +553,18 @@ function maintainTrophicForage() {
 
   if (currentLake.id === 'blackfoot_reservoir' || currentLake.id === 'snake_river') {
     while (countActiveSpecies('utah_chub') < 5) {
-      spawnNpcById('utah_chub', Number((4.5 + Math.random() * 4.5).toFixed(1)));
+      spawnNpcById('utah_chub', Number((4.0 + Math.random() * 4.5).toFixed(1)));
     }
-    while (countActiveSpecies('signal_crayfish') < 4) {
+    while (countActiveSpecies('signal_crayfish') < 5) {
       spawnNpcById('signal_crayfish');
     }
+    if (currentLake.id === 'snake_river') {
+      while (countActiveSpecies('mottled_sculpin') < 4) {
+        spawnNpcById('mottled_sculpin', Number((2.8 + Math.random() * 2.0).toFixed(1)));
+      }
+    }
     while (countActiveSpecies('common_carp') < 3) {
-      spawnNpcById('common_carp', Number((4.5 + Math.random() * 4.0).toFixed(1)));
+      spawnNpcById('common_carp', Number((4.0 + Math.random() * 4.0).toFixed(1)));
     }
     if (player.lengthInches >= 12.0) {
       while (countActiveSpecies('rainbow_trout') < 2) {
@@ -570,9 +577,19 @@ function maintainTrophicForage() {
     return;
   }
 
-  // Bear Lake pelagic forage for >= 7.5 in piscivores
-  const isPiscivore =
-    pid === 'bear_lake_cutthroat' || pid === 'rainbow_trout' || pid === 'lake_trout';
+  // Bear Lake pelagic forage for >= 7.5 in piscivores & benthic carnivores
+  const isPiscivore = [
+    'bear_lake_cutthroat',
+    'yellowstone_cutthroat',
+    'rainbow_trout',
+    'lake_trout',
+    'channel_catfish',
+    'smallmouth_bass',
+    'largemouth_bass',
+    'white_sturgeon',
+    'cutbow',
+    'walleye'
+  ].includes(pid);
   if (isPiscivore && player.lengthInches >= 7.5) {
     if (countActiveSpecies('bonneville_cisco') < 6) {
       spawnCiscoSchool();
@@ -686,14 +703,17 @@ function checkLevelUp() {
     const allowed = getAllowedSpeciesForDepth(milestone.maxFeet);
     if (level === 2) {
       if (allowed.has('lake_trout') && countActiveSpecies('lake_trout') < 2) spawnNpcById('lake_trout', 24.0);
-      if (countActiveSpecies('white_pelican') < 2) spawnNpcById('white_pelican');
-      if (countActiveSpecies('bear_lake_cutthroat') < 2) spawnNpcById('bear_lake_cutthroat');
-      if (countActiveSpecies('rainbow_trout') < 2) spawnNpcById('rainbow_trout');
+      if (allowed.has('white_pelican') && countActiveSpecies('white_pelican') < 2) spawnNpcById('white_pelican');
+      if (allowed.has('bear_lake_cutthroat') && countActiveSpecies('bear_lake_cutthroat') < 2) spawnNpcById('bear_lake_cutthroat');
+      if (allowed.has('rainbow_trout') && countActiveSpecies('rainbow_trout') < 2) spawnNpcById('rainbow_trout');
+      if (allowed.has('white_sturgeon') && countActiveSpecies('white_sturgeon') < 1) spawnNpcById('white_sturgeon');
+      if (allowed.has('channel_catfish') && countActiveSpecies('channel_catfish') < 1) spawnNpcById('channel_catfish');
     } else if (level === 3) {
       if (allowed.has('downrigger_lure')) spawnNpcById('downrigger_lure');
+      if (allowed.has('white_sturgeon') && countActiveSpecies('white_sturgeon') < 2) spawnNpcById('white_sturgeon');
       spawnNpcById('common_carp');
     } else {
-      const hazards = ['lake_trout', 'white_pelican', 'downrigger_lure', 'bear_lake_cutthroat', 'rainbow_trout'].filter((id) =>
+      const hazards = ['lake_trout', 'white_pelican', 'downrigger_lure', 'bear_lake_cutthroat', 'rainbow_trout', 'white_sturgeon', 'channel_catfish'].filter((id) =>
         allowed.has(id)
       );
       const pick = hazards[Math.floor(Math.random() * hazards.length)];
@@ -1044,6 +1064,34 @@ function update() {
     const npc = npcs[i];
     const distToPlayer = Math.hypot(player.x - npc.x, player.y - npc.y);
     const predator = canPredatorEatPlayer(npc);
+
+    // Caridoid backward tail-flip escape for Signal Crayfish
+    if (npc.species.backwardEscape) {
+      if (npc.aiState === 'tailflip') {
+        npc.aiTimer--;
+        if (npc.aiTimer <= 0) {
+          npc.aiState = 'patrol';
+          npc.vx = npc.facing * npc.species.speed;
+        }
+      } else {
+        let nearestThreat = distToPlayer < 135 ? player : null;
+        if (!nearestThreat) {
+          for (const other of npcs) {
+            if (other !== npc && other.lengthInches > npc.lengthInches * 1.4 && Math.hypot(other.x - npc.x, other.y - npc.y) < 135) {
+              nearestThreat = other;
+              break;
+            }
+          }
+        }
+        if (nearestThreat) {
+          npc.aiState = 'tailflip';
+          npc.aiTimer = 42;
+          // Face toward the threat with pincers raised while propelling backward
+          npc.facing = nearestThreat.x >= npc.x ? 1 : -1;
+          npc.vx = -npc.facing * (npc.species.speed * 2.8);
+        }
+      }
+    }
 
     const aggroRadius = player.camouflaged ? 85 : 220;
     if (npc.aiState === 'flee') {

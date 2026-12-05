@@ -250,7 +250,7 @@ export const LAKE_REGISTRY = {
         floorScreens: 0.75,
         maxFeet: 20,
         label: 'Riffle & Boulder Seams (0–20 ft)',
-        allowedSpecies: ['zooplankton', 'midge_larvae', 'mottled_sculpin', 'utah_chub', 'signal_crayfish', 'common_carp', 'smallmouth_bass', 'channel_catfish', 'rainbow_trout', 'cutbow', 'rapala_lure', 'osprey', 'white_pelican']
+        allowedSpecies: ['zooplankton', 'midge_larvae', 'mottled_sculpin', 'utah_chub', 'signal_crayfish', 'common_carp', 'smallmouth_bass', 'channel_catfish', 'rainbow_trout', 'cutbow', 'white_sturgeon', 'rapala_lure', 'osprey', 'white_pelican']
       },
       {
         level: 3,
