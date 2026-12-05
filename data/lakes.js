@@ -15,14 +15,14 @@ export const LAKE_REGISTRY = {
         floorScreens: 0.5,
         maxFeet: 45,
         label: 'Littoral Cobble & Shallows',
-        allowedSpecies: ['zooplankton', 'midge_larvae', 'bonneville_cisco', 'common_carp', 'white_pelican']
+        allowedSpecies: ['zooplankton', 'midge_larvae', 'bonneville_cisco', 'bonneville_whitefish', 'common_carp', 'rainbow_trout', 'bear_lake_cutthroat', 'white_pelican']
       },
       {
         level: 2,
         floorScreens: 0.8,
         maxFeet: 90,
         label: 'Upper Pelagic Slope',
-        allowedSpecies: ['zooplankton', 'midge_larvae', 'bonneville_cisco', 'bonneville_whitefish', 'common_carp', 'rainbow_trout', 'white_pelican']
+        allowedSpecies: ['zooplankton', 'midge_larvae', 'bonneville_cisco', 'bonneville_whitefish', 'common_carp', 'rainbow_trout', 'bear_lake_cutthroat', 'white_pelican']
       },
       {
         level: 3,

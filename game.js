@@ -333,6 +333,8 @@ function startGame(species) {
     spawnNpcById(id, id === 'common_carp' ? 6.0 : null, idx < 5 ? player.y : null);
   });
   spawnNpcById('white_pelican');
+  spawnNpcById('bear_lake_cutthroat', Number((11 + Math.random() * 5).toFixed(1)));
+  spawnNpcById('rainbow_trout', Number((10 + Math.random() * 5).toFixed(1)));
 
   startOverlay.classList.add('hidden');
   gameoverOverlay.classList.add('hidden');
@@ -363,6 +365,14 @@ function spawnNpcById(speciesId, lengthOverride = null, nearY = null) {
       else if (band < 0.8) lengthInches = 12 + Math.random() * 6;
       else lengthInches = 20 + Math.random() * 8;
       lengthInches = Number(lengthInches.toFixed(1));
+    } else if (level <= 2 && speciesId === 'bear_lake_cutthroat') {
+      lengthInches = Number((11 + Math.random() * 5).toFixed(1));
+    } else if (level <= 2 && speciesId === 'rainbow_trout') {
+      lengthInches = Number((10 + Math.random() * 5).toFixed(1));
+    } else if (level <= 2 && speciesId === 'bonneville_cisco') {
+      lengthInches = Number((4 + Math.random() * 3).toFixed(1));
+    } else if (level <= 2 && speciesId === 'bonneville_whitefish') {
+      lengthInches = Number((5 + Math.random() * 4).toFixed(1));
     } else {
       lengthInches = Number((minL + Math.random() * (maxL - minL)).toFixed(1));
     }
@@ -476,11 +486,15 @@ function checkLevelUp() {
     if (level === 2) {
       if (allowed.has('lake_trout') && countActiveSpecies('lake_trout') < 2) spawnNpcById('lake_trout', 24.0);
       if (countActiveSpecies('white_pelican') < 2) spawnNpcById('white_pelican');
+      if (countActiveSpecies('bear_lake_cutthroat') < 2) spawnNpcById('bear_lake_cutthroat');
+      if (countActiveSpecies('rainbow_trout') < 2) spawnNpcById('rainbow_trout');
     } else if (level === 3) {
       if (allowed.has('downrigger_lure')) spawnNpcById('downrigger_lure');
       spawnNpcById('common_carp');
     } else {
-      const hazards = ['lake_trout', 'white_pelican', 'downrigger_lure'].filter((id) => allowed.has(id));
+      const hazards = ['lake_trout', 'white_pelican', 'downrigger_lure', 'bear_lake_cutthroat', 'rainbow_trout'].filter((id) =>
+        allowed.has(id)
+      );
       const pick = hazards[Math.floor(Math.random() * hazards.length)];
       if (pick && (pick === 'downrigger_lure' || countActiveSpecies(pick) < 2)) {
         spawnNpcById(pick);
@@ -662,7 +676,18 @@ function canPredatorEatPlayer(npc) {
   if (npc.species.id === 'white_pelican') {
     return player.y < 240 && player.lengthInches >= (npc.species.minPreyInches || 6.5);
   }
-  return npc.species.diet.includes(player.species.id) && player.lengthInches <= npc.lengthInches * 0.55;
+  if (!npc.species.diet.includes(player.species.id)) {
+    return false;
+  }
+  if (
+    player.species.id === 'bear_lake_sculpin' &&
+    player.lengthInches >= 3.8 &&
+    (npc.species.id === 'bear_lake_cutthroat' || npc.species.id === 'rainbow_trout')
+  ) {
+    return false;
+  }
+  const effectivePlayerLen = player.lengthInches * (player.species.gapeMultiplier || 1.0);
+  return effectivePlayerLen <= npc.lengthInches * 0.48;
 }
 
 const portraitQuery = window.matchMedia('(pointer: coarse) and (orientation: portrait)');
