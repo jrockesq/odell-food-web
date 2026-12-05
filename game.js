@@ -129,16 +129,50 @@ function getActiveStage(lvl = level) {
 }
 
 function getActiveDepthMilestone(species = player?.species, lengthInches = player?.lengthInches || 0) {
+  const lakeMaxFeet = currentLake.maxDepthFeet || 200;
+  const lakeMaxScreens = currentLake.fullDepthScreens || 1.85;
+
+  // Shallow lakes (like Blackfoot Reservoir) follow lake-specific stages, unlocking 40 ft channel only at >= 18 in
+  if (lakeMaxScreens <= 1.0) {
+    const stageIdx = lengthInches >= 18.0 ? 3 : Math.min(level - 1, 2);
+    const stage = getActiveStage(stageIdx + 1);
+    return {
+      minInches: 0,
+      maxFeet: Math.min(stage.maxFeet, lakeMaxFeet),
+      floorScreens: Math.min(stage.floorScreens, 0.9),
+      label: stage.label,
+      index: stageIdx,
+      isMax: stageIdx >= 3,
+      next: stageIdx < 3 ? getActiveStage(stageIdx + 2) : null
+    };
+  }
+
   const path = species?.depthPath;
   if (path && path.length > 0) {
     let idx = 0;
     for (let i = 0; i < path.length; i++) {
       if (lengthInches >= path[i].minInches) idx = i;
     }
-    return { ...path[idx], index: idx, isMax: idx === path.length - 1, next: path[idx + 1] || null };
+    const m = path[idx];
+    return {
+      ...m,
+      maxFeet: Math.min(m.maxFeet, lakeMaxFeet),
+      floorScreens: Math.min(m.floorScreens, lakeMaxScreens),
+      index: idx,
+      isMax: idx === path.length - 1,
+      next: path[idx + 1] || null
+    };
   }
   const stage = getActiveStage(level);
-  return { minInches: 0, maxFeet: stage.maxFeet, floorScreens: stage.floorScreens, label: stage.label, index: 0, isMax: true, next: null };
+  return {
+    minInches: 0,
+    maxFeet: Math.min(stage.maxFeet, lakeMaxFeet),
+    floorScreens: Math.min(stage.floorScreens, lakeMaxScreens),
+    label: stage.label,
+    index: 0,
+    isMax: true,
+    next: null
+  };
 }
 
 function getAllowedSpeciesForDepth(maxFeet) {
@@ -378,6 +412,7 @@ function startGame(species) {
 }
 
 function spawnNpcById(speciesId, lengthOverride = null, nearY = null) {
+  if (!currentLake.speciesIds.includes(speciesId)) return;
   const species = SPECIES_REGISTRY[speciesId];
   if (!species) return;
   const zone = getZoneById(species.preferredDepth);
@@ -488,8 +523,6 @@ function spawnCiscoSchool(centerY = null) {
 function maintainTrophicForage() {
   if (!player) return;
   const pid = player.species.id;
-  const isPiscivore =
-    pid === 'bear_lake_cutthroat' || pid === 'rainbow_trout' || pid === 'lake_trout';
 
   // Cap zooplankton to 1 background cluster once player > 12.0 in
   if (player.lengthInches > 12.0) {
@@ -501,7 +534,22 @@ function maintainTrophicForage() {
     });
   }
 
-  // Abundant gape-matched pelagic forage for >= 7.5 in piscivores
+  if (currentLake.id === 'blackfoot_reservoir') {
+    while (countActiveSpecies('utah_chub') < 4) {
+      spawnNpcById('utah_chub', Number((4.0 + Math.random() * 4.5).toFixed(1)));
+    }
+    while (countActiveSpecies('signal_crayfish') < 4) {
+      spawnNpcById('signal_crayfish');
+    }
+    while (countActiveSpecies('common_carp') < 2) {
+      spawnNpcById('common_carp', Number((4.5 + Math.random() * 3.0).toFixed(1)));
+    }
+    return;
+  }
+
+  // Bear Lake pelagic forage for >= 7.5 in piscivores
+  const isPiscivore =
+    pid === 'bear_lake_cutthroat' || pid === 'rainbow_trout' || pid === 'lake_trout';
   if (isPiscivore && player.lengthInches >= 7.5) {
     if (countActiveSpecies('bonneville_cisco') < 6) {
       spawnCiscoSchool();
@@ -516,19 +564,25 @@ function spawnReplacementNpc(expiredNpc) {
   const milestone = getActiveDepthMilestone();
   const allowed = getAllowedSpeciesForDepth(milestone.maxFeet);
   if (isEdiblePrey(expiredNpc)) {
-    let preyPool = ['zooplankton', 'midge_larvae', 'bonneville_cisco', 'bear_lake_sculpin'].filter((id) =>
-      allowed.has(id)
+    let preyPool = ['zooplankton', 'midge_larvae', 'bonneville_cisco', 'bear_lake_sculpin', 'utah_chub', 'signal_crayfish'].filter(
+      (id) => allowed.has(id) && currentLake.speciesIds.includes(id)
     );
     if (player && player.lengthInches > 12.0) {
       preyPool = preyPool.filter((id) => id !== 'zooplankton');
-      if (countActiveSpecies('bonneville_cisco') < 8) preyPool.push('bonneville_cisco', 'bonneville_cisco');
+      if (currentLake.speciesIds.includes('bonneville_cisco') && countActiveSpecies('bonneville_cisco') < 8) {
+        preyPool.push('bonneville_cisco', 'bonneville_cisco');
+      }
+      if (currentLake.speciesIds.includes('utah_chub') && countActiveSpecies('utah_chub') < 5) {
+        preyPool.push('utah_chub', 'utah_chub');
+      }
     }
-    const id = preyPool[Math.floor(Math.random() * preyPool.length)] || 'bonneville_cisco';
+    const fallbackId = currentLake.id === 'blackfoot_reservoir' ? 'utah_chub' : 'bonneville_cisco';
+    const id = preyPool[Math.floor(Math.random() * preyPool.length)] || fallbackId;
     const nearY = Math.random() < 0.55 && player ? player.y : null;
     setTimeout(() => {
       if (state === 'playing') spawnNpcById(id, null, nearY);
     }, 1200 + Math.random() * 800);
-  } else if (allowed.has(expiredNpc.species.id)) {
+  } else if (allowed.has(expiredNpc.species.id) && currentLake.speciesIds.includes(expiredNpc.species.id)) {
     spawnNpcById(expiredNpc.species.id);
   }
 }
@@ -944,7 +998,7 @@ function update() {
     // Enforce strict NPC water-column zoning & never allow swimming below active lakebed
     let minY;
     let maxY;
-    if (npc.species.id === 'midge_larvae') {
+    if (npc.species.id === 'midge_larvae' || npc.species.id === 'signal_crayfish') {
       minY = currentFloorY - 40;
       maxY = currentFloorY - 22;
     } else {
@@ -970,39 +1024,54 @@ function update() {
   updateHud();
 }
 
-const lakebedTile = createPixelLakebedTile();
+const lakebedTileCache = new Map();
 
-function createPixelLakebedTile() {
+function getLakebedTile() {
+  const theme = currentLake.substrateTheme || 'sandy_marl';
+  const key = `${theme}_${currentLake.id}`;
+  if (lakebedTileCache.has(key)) return lakebedTileCache.get(key);
+
   const tile = document.createElement('canvas');
   tile.width = 96;
   tile.height = 144;
   const tctx = tile.getContext('2d');
   tctx.imageSmoothingEnabled = false;
 
-  // Sub-surface muddy silt & marl layers (3px pixel blocks)
-  for (let y = 0; y < tile.height; y += 3) {
-    if (y < 12) tctx.fillStyle = '#c4b189';
-    else if (y < 27) tctx.fillStyle = '#8c7755';
-    else if (y < 66) tctx.fillStyle = '#5e4e36';
-    else tctx.fillStyle = '#382e20';
-    tctx.fillRect(0, y, tile.width, 3);
+  if (theme === 'weed_mud') {
+    for (let y = 0; y < tile.height; y += 3) {
+      if (y < 12) tctx.fillStyle = '#364237';
+      else if (y < 30) tctx.fillStyle = '#283129';
+      else if (y < 66) tctx.fillStyle = '#1f2620';
+      else tctx.fillStyle = '#141a15';
+      tctx.fillRect(0, y, tile.width, 3);
+    }
+    for (let x = 0; x < tile.width; x += 12) {
+      tctx.fillStyle = x % 24 === 0 ? '#4b5563' : '#374151';
+      tctx.fillRect(x, 3 + ((x * 5) % 9), 6, 3);
+    }
+  } else {
+    for (let y = 0; y < tile.height; y += 3) {
+      if (y < 12) tctx.fillStyle = '#c4b189';
+      else if (y < 27) tctx.fillStyle = '#8c7755';
+      else if (y < 66) tctx.fillStyle = '#5e4e36';
+      else tctx.fillStyle = '#382e20';
+      tctx.fillRect(0, y, tile.width, 3);
+    }
+    for (let x = 0; x < tile.width; x += 3) {
+      const wave = Math.sin((x / tile.width) * Math.PI * 2);
+      tctx.fillStyle = wave > 0.2 ? '#d4c4a1' : wave < -0.2 ? '#b09b72' : '#c4b189';
+      tctx.fillRect(x, 0, 3, 6);
+      if (wave > 0.4) tctx.fillRect(x, 6, 3, 3);
+    }
+    for (let x = 3; x < tile.width; x += 15) {
+      tctx.fillStyle = '#f1ece1';
+      tctx.fillRect(x, 3 + ((x * 3) % 9), 3, 3);
+      tctx.fillStyle = '#786648';
+      tctx.fillRect((x + 6) % tile.width, 15 + ((x * 5) % 12), 3, 3);
+    }
   }
 
-  // Gentle undulating sand-ripple shading on top crust
-  for (let x = 0; x < tile.width; x += 3) {
-    const wave = Math.sin((x / tile.width) * Math.PI * 2);
-    tctx.fillStyle = wave > 0.2 ? '#d4c4a1' : wave < -0.2 ? '#b09b72' : '#c4b189';
-    tctx.fillRect(x, 0, 3, 6);
-    if (wave > 0.4) tctx.fillRect(x, 6, 3, 3);
-  }
-
-  // Tiny white shell flecks & scattered gravel dithering
-  for (let x = 3; x < tile.width; x += 15) {
-    tctx.fillStyle = '#f1ece1';
-    tctx.fillRect(x, 3 + ((x * 3) % 9), 3, 3);
-    tctx.fillStyle = '#786648';
-    tctx.fillRect((x + 6) % tile.width, 15 + ((x * 5) % 12), 3, 3);
-  }
+  lakebedTileCache.set(key, tile);
   return tile;
 }
 
@@ -1017,6 +1086,9 @@ function drawBackground(timeMs = 0) {
     ctx.fillRect(0, yStart, WORLD_WIDTH, yEnd - yStart);
   }
 
+  const lakebedTile = getLakebedTile();
+  const subBottomColor = currentLake.substrateTheme === 'weed_mud' ? '#141a15' : '#382e20';
+
   // Pixel-art textured lakebed substrate from currentFloorY to bottom
   ctx.save();
   ctx.imageSmoothingEnabled = false;
@@ -1024,7 +1096,7 @@ function drawBackground(timeMs = 0) {
   for (let x = startTileX; x < cameraX + WIDTH + lakebedTile.width; x += lakebedTile.width) {
     ctx.drawImage(lakebedTile, x, Math.round(currentFloorY));
     if (currentFloorY + lakebedTile.height < WORLD_HEIGHT) {
-      ctx.fillStyle = '#382e20';
+      ctx.fillStyle = subBottomColor;
       ctx.fillRect(x, Math.round(currentFloorY + lakebedTile.height), lakebedTile.width, WORLD_HEIGHT - currentFloorY);
     }
   }
@@ -1046,11 +1118,22 @@ function drawBackground(timeMs = 0) {
   ctx.restore();
 
   // Subtle depth caption on the solid bottom substrate
-  if (currentFloorY < WORLD_HEIGHT - 10) {
-    const floorLabel = milestone.maxFeet >= 150 ? 'Profundal / Abyssal Floor' : 'Sandy Lakebed';
-    const caption = milestone.next
-      ? `${floorLabel}: ${milestone.maxFeet} ft • Grow to ${milestone.next.minInches} in to descend`
-      : `${floorLabel}: ${milestone.maxFeet} ft`;
+  if (currentFloorY < HEIGHT - 10 || currentFloorY < WORLD_HEIGHT - 10) {
+    const floorLabel =
+      currentLake.substrateTheme === 'weed_mud'
+        ? 'Weed & Basalt Lakebed'
+        : milestone.maxFeet >= 150
+          ? 'Profundal / Abyssal Floor'
+          : 'Sandy Lakebed';
+    const nextText =
+      currentLake.id === 'blackfoot_reservoir'
+        ? milestone.next
+          ? ` • Reach ${milestone.next.maxFeet} ft next`
+          : ''
+        : milestone.next
+          ? ` • Grow to ${milestone.next.minInches} in to descend`
+          : '';
+    const caption = `${floorLabel}: ${milestone.maxFeet} ft${nextText}`;
     ctx.fillStyle = 'rgba(241, 236, 225, 0.9)';
     ctx.font = '700 14px system-ui, sans-serif';
     ctx.textAlign = 'center';

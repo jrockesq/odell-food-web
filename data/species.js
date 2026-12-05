@@ -127,6 +127,36 @@ export const SPECIES_REGISTRY = {
     accent: '#ef4444',
     description: 'Native apex trout of the upper zones; hunts cisco and sculpin while dodging pelicans and lures.'
   },
+  yellowstone_cutthroat: {
+    id: 'yellowstone_cutthroat',
+    name: 'Yellowstone Cutthroat Trout',
+    playable: true,
+    tier: 'predator',
+    role: 'fish',
+    diet: ['utah_chub', 'signal_crayfish', 'midge_larvae', 'zooplankton', 'common_carp', 'rainbow_trout'],
+    threats: ['largemouth_bass', 'osprey'],
+    preferredDepth: 'littoral',
+    spawnDepthRange: [0.15, 0.55],
+    preferredDepthRange: [0.12, 0.85],
+    depthPath: [
+      { minInches: 0, maxFeet: 14, floorScreens: 0.65, label: 'Shoreline Weedbeds (0–14 ft)' },
+      { minInches: 8.0, maxFeet: 22, floorScreens: 0.85, label: 'Main Basin (0–22 ft)' },
+      { minInches: 18.0, maxFeet: 40, floorScreens: 0.9, label: 'Dam / Old River Channel (0–40 ft)' }
+    ],
+    unlockRequirement: 'Grow Rainbow Trout to 17.5 in to unlock',
+    stamina: 115,
+    speed: 4.4,
+    minLengthInches: 6.0,
+    defaultLengthInches: 15.0,
+    maxLengthInches: 23.0,
+    spritePath: 'assets/sprites/bear_lake_cutthroat.png',
+    renderScale: 1,
+    displayWidth: 140,
+    swimGait: 'undulate',
+    color: '#d97736',
+    accent: '#ef4444',
+    description: 'Native Upper Snake & Blackfoot drainage cutthroat that patrols weedlines and rocky points.'
+  },
   rainbow_trout: {
     id: 'rainbow_trout',
     name: 'Rainbow Trout (Planted)',

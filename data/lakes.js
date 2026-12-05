@@ -119,46 +119,46 @@ export const LAKE_REGISTRY = {
     unlockChain: {
       utah_chub: { id: 'smallmouth_bass', atInches: 8.0 },
       smallmouth_bass: { id: 'rainbow_trout', atInches: 13.5 },
-      rainbow_trout: { id: 'bear_lake_cutthroat', atInches: 17.5 },
-      bear_lake_cutthroat: { id: 'largemouth_bass', atInches: 21.0 }
+      rainbow_trout: { id: 'yellowstone_cutthroat', atInches: 17.5 },
+      yellowstone_cutthroat: { id: 'largemouth_bass', atInches: 21.0 }
     },
     substrateTheme: 'weed_mud',
     worldWidth: 2400,
     worldHeight: 768,
     maxDepthFeet: 40,
-    fullDepthScreens: 1.0,
+    fullDepthScreens: 0.9,
     levelThresholds: [0, 100, 260, 480],
     levelStepAfter4: 250,
     stages: [
       {
         level: 1,
-        floorScreens: 0.55,
-        maxFeet: 14,
-        label: 'Shoreline Weedbeds (0–14 ft)',
+        floorScreens: 0.65,
+        maxFeet: 12,
+        label: 'Shoreline Weedbeds (0–12 ft)',
         allowedSpecies: ['zooplankton', 'midge_larvae', 'utah_chub', 'signal_crayfish', 'common_carp', 'osprey']
       },
       {
         level: 2,
-        floorScreens: 0.75,
-        maxFeet: 24,
-        label: 'Macrophyte Flats (0–24 ft)',
+        floorScreens: 0.78,
+        maxFeet: 18,
+        label: 'Macrophyte Flats (0–18 ft)',
         allowedSpecies: ['zooplankton', 'midge_larvae', 'utah_chub', 'signal_crayfish', 'common_carp', 'smallmouth_bass', 'rainbow_trout', 'osprey']
       },
       {
         level: 3,
         floorScreens: 0.88,
-        maxFeet: 32,
-        label: 'Rocky Points (0–32 ft)',
+        maxFeet: 22,
+        label: 'Main Basin (0–22 ft)',
         maxPredatorInches: 18,
-        allowedSpecies: ['zooplankton', 'midge_larvae', 'utah_chub', 'signal_crayfish', 'common_carp', 'smallmouth_bass', 'rainbow_trout', 'bear_lake_cutthroat', 'osprey']
+        allowedSpecies: ['zooplankton', 'midge_larvae', 'utah_chub', 'signal_crayfish', 'common_carp', 'smallmouth_bass', 'rainbow_trout', 'yellowstone_cutthroat', 'osprey']
       },
       {
         level: 4,
-        floorScreens: 1.0,
+        floorScreens: 0.9,
         maxFeet: 40,
-        label: 'Main Reservoir Channel (0–40 ft)',
+        label: 'Dam / Old River Channel (0–40 ft)',
         maxPredatorInches: 24,
-        allowedSpecies: ['zooplankton', 'midge_larvae', 'utah_chub', 'signal_crayfish', 'common_carp', 'smallmouth_bass', 'rainbow_trout', 'bear_lake_cutthroat', 'largemouth_bass', 'osprey']
+        allowedSpecies: ['zooplankton', 'midge_larvae', 'utah_chub', 'signal_crayfish', 'common_carp', 'smallmouth_bass', 'rainbow_trout', 'yellowstone_cutthroat', 'largemouth_bass', 'osprey']
       }
     ],
     backgrounds: {
@@ -204,7 +204,7 @@ export const LAKE_REGISTRY = {
       'utah_chub',
       'smallmouth_bass',
       'rainbow_trout',
-      'bear_lake_cutthroat',
+      'yellowstone_cutthroat',
       'largemouth_bass',
       'common_carp',
       'zooplankton',
