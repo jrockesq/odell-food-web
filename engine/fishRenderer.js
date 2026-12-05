@@ -14,11 +14,12 @@ export function getEntityDisplayWidth(entity, species) {
 
 export function getEntityDisplayHeight(entity, species, assetLoader) {
   const w = getEntityDisplayWidth(entity, species);
+  const girth = entity.girthScale || 1.0;
   const img = assetLoader?.get?.(species.spritePath);
   if (img && img.naturalWidth > 0) {
-    return w * (img.naturalHeight / img.naturalWidth);
+    return w * (img.naturalHeight / img.naturalWidth) * girth;
   }
-  return w * 0.45;
+  return w * 0.45 * girth;
 }
 
 export function drawAnimatedEntity(ctx, entity, species, assetLoader, timeMs) {
@@ -80,20 +81,21 @@ function drawSingleEntity(ctx, entity, species, assetLoader, timeMs, x, y) {
     ctx.rotate(bankAngle);
   }
 
+  const girthScale = entity.girthScale || 1.0;
   if (img && img.naturalWidth > 0) {
     ctx.imageSmoothingEnabled = false;
-    drawSlicedSprite(ctx, img, displayWidth, timeMs, waveSpeed, gait.amp);
+    drawSlicedSprite(ctx, img, displayWidth, girthScale, timeMs, waveSpeed, gait.amp);
   } else {
-    drawProceduralFallback(ctx, species, displayWidth, timeMs, waveSpeed, gait.amp);
+    drawProceduralFallback(ctx, species, displayWidth, girthScale, timeMs, waveSpeed, gait.amp);
   }
 
   ctx.restore();
 }
 
-function drawSlicedSprite(ctx, img, displayWidth, timeMs, waveSpeed, amp) {
+function drawSlicedSprite(ctx, img, displayWidth, girthScale, timeMs, waveSpeed, amp) {
   const segments = 12;
   const drawW = displayWidth;
-  const drawH = drawW * (img.naturalHeight / Math.max(1, img.naturalWidth));
+  const drawH = drawW * (img.naturalHeight / Math.max(1, img.naturalWidth)) * girthScale;
   const srcSegW = img.naturalWidth / segments;
   const dstSegW = drawW / segments;
   const startX = -drawW / 2;
@@ -118,31 +120,31 @@ function drawSlicedSprite(ctx, img, displayWidth, timeMs, waveSpeed, amp) {
   }
 }
 
-function drawProceduralFallback(ctx, species, displayWidth, timeMs, waveSpeed, amp) {
+function drawProceduralFallback(ctx, species, displayWidth, girthScale, timeMs, waveSpeed, amp) {
   const size = displayWidth * 0.35;
   const tailWag = Math.sin(timeMs * waveSpeed) * amp * 1.4;
 
   ctx.fillStyle = species.accent || '#cbd5e1';
   ctx.beginPath();
   ctx.moveTo(-size * 0.75, 0);
-  ctx.lineTo(-size * 1.4, -size * 0.48 + tailWag);
-  ctx.lineTo(-size * 1.4, size * 0.48 + tailWag);
+  ctx.lineTo(-size * 1.4, -size * 0.48 * girthScale + tailWag);
+  ctx.lineTo(-size * 1.4, size * 0.48 * girthScale + tailWag);
   ctx.closePath();
   ctx.fill();
 
   const finFlutter = Math.sin(timeMs * waveSpeed * 1.6) * 0.25;
   ctx.save();
-  ctx.translate(size * 0.1, size * 0.25);
+  ctx.translate(size * 0.1, size * 0.25 * girthScale);
   ctx.rotate(finFlutter);
   ctx.fillStyle = species.accent || '#cbd5e1';
   ctx.beginPath();
-  ctx.ellipse(0, 0, size * 0.28, size * 0.14, 0.3, 0, Math.PI * 2);
+  ctx.ellipse(0, 0, size * 0.28, size * 0.14 * girthScale, 0.3, 0, Math.PI * 2);
   ctx.fill();
   ctx.restore();
 
   ctx.fillStyle = species.color || '#64748b';
   ctx.beginPath();
-  ctx.ellipse(0, 0, size, size * 0.48, 0, 0, Math.PI * 2);
+  ctx.ellipse(0, 0, size, size * 0.48 * girthScale, 0, 0, Math.PI * 2);
   ctx.fill();
 
   ctx.fillStyle = '#ffffff';

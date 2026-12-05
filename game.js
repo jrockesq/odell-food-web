@@ -335,7 +335,7 @@ function startGame(species) {
     : ((startZone.minNorm + startZone.maxNorm) / 2) * WORLD_HEIGHT;
 
   // Option A: Juvenile sculpin spawns on the shallow cobble shelf
-  if (species.id === 'bear_lake_sculpin') {
+  if (species.id === 'bear_lake_sculpin' || species.id === 'mottled_sculpin') {
     spawnY = currentFloorY - 36;
   } else {
     spawnY = Math.min(spawnY, currentFloorY - 36);
@@ -344,6 +344,7 @@ function startGame(species) {
   player = {
     species,
     lengthInches: startLength,
+    girthScale: 1.0,
     depthMilestoneIndex: startMilestone.index,
     x: WORLD_WIDTH * 0.5,
     y: spawnY,
@@ -489,6 +490,7 @@ function isEdiblePrey(npc) {
     npc.species.role === 'forage' ||
     npc.species.id === 'bonneville_cisco' ||
     npc.species.id === 'bear_lake_sculpin' ||
+    npc.species.id === 'mottled_sculpin' ||
     npc.species.id === 'utah_chub'
   );
 }
@@ -670,9 +672,12 @@ function updateHud() {
     const nextName = SPECIES_REGISTRY[nextUnlock.id]?.name || nextUnlock.id;
     hudSizeEl.textContent = `Length: ${player.lengthInches.toFixed(1)} / ${nextUnlock.atInches.toFixed(1)} in (Next: ${nextName})`;
   } else {
-    const gapeRatio = player.species.id === 'largemouth_bass' ? 0.56 : 0.48;
-    const gapeMax = (player.lengthInches * gapeRatio).toFixed(1);
-    hudSizeEl.textContent = `Length: ${player.lengthInches.toFixed(1)} in (Prey ≤ ${gapeMax} in)`;
+    const weightLbs =
+      (player.species.weightCoeff || 0.0004) *
+      Math.pow(player.lengthInches, 3) *
+      (player.girthScale || 1.0);
+    const girthTag = player.girthScale > 1.04 ? ' (Trophy Girth!)' : '';
+    hudSizeEl.textContent = `Length: ${player.lengthInches.toFixed(1)} in • ${weightLbs.toFixed(2)} lbs${girthTag}`;
   }
   hudLevelEl.textContent = `LVL ${level}`;
   hudScoreEl.textContent = `${score} / ${getNextLevelThreshold(level)} PTS`;
@@ -706,11 +711,11 @@ function evaluateBiteOutcome(target) {
   }
 
   // Spiny / unpalatable spit-out checks
-  if (tid === 'bear_lake_sculpin') {
+  if (tid === 'bear_lake_sculpin' || tid === 'mottled_sculpin') {
     if (
       pid === 'rainbow_trout' ||
       (pid === 'bonneville_whitefish' && target.lengthInches >= 1.5) ||
-      (pid === 'bear_lake_cutthroat' && player.lengthInches < 18.0)
+      ((pid === 'bear_lake_cutthroat' || pid === 'yellowstone_cutthroat') && player.lengthInches < 18.0)
     ) {
       return { status: 'spiny', reason: target.species.rejectReason || 'Spiny! Spit out!' };
     }
@@ -788,14 +793,27 @@ function performEatStrike() {
     stamina = Math.min(maxStamina, stamina + gain);
     score += starterPts;
 
-    const growth =
+    const baseGrowth =
       closest.lengthInches >= 4.0
         ? Math.max(0.45, closest.lengthInches * 0.14)
         : Math.max(0.15, closest.lengthInches * 0.08);
-    player.lengthInches = Math.min(
-      player.species.maxLengthInches,
-      Number((player.lengthInches + growth).toFixed(2))
-    );
+    const unlockThreshold =
+      getNextUnlockForSpecies(player.species.id)?.atInches || player.species.maxLengthInches;
+    const trophyMax =
+      player.species.trophyMaxInches || Math.round(player.species.maxLengthInches * 1.3);
+
+    if (player.lengthInches >= unlockThreshold) {
+      player.lengthInches = Math.min(
+        trophyMax,
+        Number((player.lengthInches + baseGrowth * 0.18).toFixed(2))
+      );
+      player.girthScale = Math.min(1.38, Number(((player.girthScale || 1.0) + 0.025).toFixed(3)));
+    } else {
+      player.lengthInches = Math.min(
+        trophyMax,
+        Number((player.lengthInches + baseGrowth).toFixed(2))
+      );
+    }
 
     npcs = npcs.filter((n) => n !== closest);
     spawnReplacementNpc(closest);
@@ -931,7 +949,7 @@ function update() {
   if (Math.abs(dx) > 0.05) player.facing = dx > 0 ? 1 : -1;
 
   player.camouflaged =
-    player.species.id === 'bear_lake_sculpin' &&
+    (player.species.id === 'bear_lake_sculpin' || player.species.id === 'mottled_sculpin') &&
     Math.hypot(player.vx, player.vy) < 0.8 &&
     player.y >= currentFloorY - 80;
 
