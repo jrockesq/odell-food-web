@@ -433,6 +433,7 @@ function startGame(species) {
       spawnNpcById(id)
     );
     spawnNpcById('white_pelican');
+    spawnNpcById(Math.random() < 0.5 ? 'wiper' : 'walleye');
   } else if (currentLake.id === 'flaming_gorge') {
     ['redside_shiner', 'utah_chub', 'signal_crayfish', 'redside_shiner'].forEach((id) => spawnNpcById(id));
     spawnNpcById('osprey');
@@ -482,6 +483,10 @@ function spawnNpcById(speciesId, lengthOverride = null, nearY = null) {
       lengthInches = Number((4 + Math.random() * 3).toFixed(1));
     } else if (level <= 2 && speciesId === 'bonneville_whitefish') {
       lengthInches = Number((5 + Math.random() * 4).toFixed(1));
+    } else if (currentLake.id === 'willard_bay' && speciesId === 'wiper') {
+      lengthInches = Number((14 + Math.random() * 4).toFixed(1));
+    } else if (currentLake.id === 'willard_bay' && speciesId === 'walleye') {
+      lengthInches = Number((15 + Math.random() * 6).toFixed(1));
     } else if (currentLake.id === 'snake_river' && speciesId === 'smallmouth_bass') {
       lengthInches = Number((11 + Math.random() * 6).toFixed(1));
     } else if (currentLake.id === 'snake_river' && speciesId === 'channel_catfish') {
@@ -621,6 +626,11 @@ function maintainTrophicForage() {
     }
     while (countActiveSpecies('common_carp') < 2) {
       spawnNpcById('common_carp', Number((4.5 + Math.random() * 3.5).toFixed(1)));
+    }
+    const activeApex = countActiveSpecies('walleye') + countActiveSpecies('wiper');
+    const targetApex = level <= 1 ? 1 : 2;
+    if (activeApex < targetApex) {
+      spawnNpcById(countActiveSpecies('wiper') <= countActiveSpecies('walleye') ? 'wiper' : 'walleye');
     }
     return;
   }
@@ -852,12 +862,14 @@ function checkLevelUp() {
       if (allowed.has('rainbow_trout') && countActiveSpecies('rainbow_trout') < 2) spawnNpcById('rainbow_trout');
       if (allowed.has('white_sturgeon') && countActiveSpecies('white_sturgeon') < 1) spawnNpcById('white_sturgeon');
       if (allowed.has('channel_catfish') && countActiveSpecies('channel_catfish') < 1) spawnNpcById('channel_catfish');
+      if (allowed.has('walleye') && countActiveSpecies('walleye') < 1) spawnNpcById('walleye');
+      if (allowed.has('wiper') && countActiveSpecies('wiper') < 1) spawnNpcById('wiper');
     } else if (level === 3) {
       if (allowed.has('downrigger_lure')) spawnNpcById('downrigger_lure');
       if (allowed.has('white_sturgeon') && countActiveSpecies('white_sturgeon') < 2) spawnNpcById('white_sturgeon');
       spawnNpcById('common_carp');
     } else {
-      const hazards = ['lake_trout', 'white_pelican', 'downrigger_lure', 'bear_lake_cutthroat', 'rainbow_trout', 'white_sturgeon', 'channel_catfish'].filter((id) =>
+      const hazards = ['lake_trout', 'white_pelican', 'downrigger_lure', 'bear_lake_cutthroat', 'rainbow_trout', 'white_sturgeon', 'channel_catfish', 'walleye', 'wiper'].filter((id) =>
         allowed.has(id)
       );
       const pick = hazards[Math.floor(Math.random() * hazards.length)];
@@ -1038,7 +1050,12 @@ function performEatStrike() {
       );
       const girthStart =
         player.species.girthStartInches ?? unlockThreshold + (trophyMax - unlockThreshold) * 0.3;
-      const maxGirthBonus = player.species.id === 'white_sturgeon' ? 0.32 : 0.36;
+      const maxGirthBonus =
+        player.species.id === 'white_sturgeon'
+          ? 0.32
+          : player.species.id === 'wiper'
+            ? 0.34
+            : 0.36;
       if (player.lengthInches > girthStart) {
         const t = Math.max(0, Math.min(1, (player.lengthInches - girthStart) / Math.max(1, trophyMax - girthStart)));
         player.girthScale = Number((1.0 + t * maxGirthBonus).toFixed(3));

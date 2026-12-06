@@ -329,14 +329,14 @@ export const LAKE_REGISTRY = {
         floorScreens: 0.6,
         maxFeet: 6,
         label: 'Riprap Dike & Shallows (0–6 ft)',
-        allowedSpecies: ['zooplankton', 'midge_larvae', 'fathead_minnow', 'gizzard_shad', 'bluegill', 'black_crappie', 'yellow_perch', 'common_carp', 'osprey', 'white_pelican']
+        allowedSpecies: ['zooplankton', 'midge_larvae', 'fathead_minnow', 'gizzard_shad', 'bluegill', 'black_crappie', 'yellow_perch', 'walleye', 'wiper', 'common_carp', 'osprey', 'white_pelican']
       },
       {
         level: 2,
         floorScreens: 0.76,
         maxFeet: 12,
         label: 'Open Mud Flats (0–12 ft)',
-        allowedSpecies: ['zooplankton', 'midge_larvae', 'fathead_minnow', 'gizzard_shad', 'bluegill', 'black_crappie', 'yellow_perch', 'channel_catfish', 'common_carp', 'rapala_lure', 'osprey', 'white_pelican']
+        allowedSpecies: ['zooplankton', 'midge_larvae', 'fathead_minnow', 'gizzard_shad', 'bluegill', 'black_crappie', 'yellow_perch', 'channel_catfish', 'walleye', 'wiper', 'common_carp', 'rapala_lure', 'osprey', 'white_pelican']
       },
       {
         level: 3,
