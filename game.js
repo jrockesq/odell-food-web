@@ -428,6 +428,17 @@ function startGame(species) {
   } else if (currentLake.id === 'snake_river') {
     spawnNpcById('osprey');
     spawnNpcById('smallmouth_bass', Number((11 + Math.random() * 5).toFixed(1)));
+  } else if (currentLake.id === 'willard_bay') {
+    ['threadfin_shad', 'gizzard_shad', 'fathead_minnow', 'threadfin_shad', 'gizzard_shad'].forEach((id) =>
+      spawnNpcById(id)
+    );
+    spawnNpcById('white_pelican');
+  } else if (currentLake.id === 'flaming_gorge') {
+    ['redside_shiner', 'utah_chub', 'signal_crayfish', 'redside_shiner'].forEach((id) => spawnNpcById(id));
+    spawnNpcById('osprey');
+  } else if (currentLake.id === 'strawberry_reservoir') {
+    ['redside_shiner', 'utah_sucker', 'signal_crayfish', 'redside_shiner'].forEach((id) => spawnNpcById(id));
+    spawnNpcById('osprey');
   } else {
     spawnNpcById('white_pelican');
     spawnNpcById('bear_lake_cutthroat', Number((11 + Math.random() * 5).toFixed(1)));
@@ -539,7 +550,11 @@ function isEdiblePrey(npc) {
     npc.species.id === 'longnose_dace' ||
     npc.species.id === 'redside_shiner' ||
     npc.species.id === 'fathead_minnow' ||
-    npc.species.id === 'utah_sucker'
+    npc.species.id === 'utah_sucker' ||
+    npc.species.id === 'gizzard_shad' ||
+    npc.species.id === 'threadfin_shad' ||
+    npc.species.id === 'yellow_perch' ||
+    npc.species.id === 'kokanee_salmon'
   );
 }
 
@@ -582,6 +597,64 @@ function maintainTrophicForage() {
       seenPlankton++;
       return seenPlankton <= 1;
     });
+  }
+
+  if (currentLake.id === 'willard_bay') {
+    while (countActiveSpecies('threadfin_shad') < 5) {
+      spawnNpcById('threadfin_shad', Number((2.5 + Math.random() * 2.0).toFixed(1)));
+    }
+    while (countActiveSpecies('gizzard_shad') < 4) {
+      spawnNpcById('gizzard_shad', Number((3.5 + Math.random() * 3.5).toFixed(1)));
+    }
+    while (countActiveSpecies('fathead_minnow') < 4) {
+      spawnNpcById('fathead_minnow', Number((2.0 + Math.random() * 1.5).toFixed(1)));
+    }
+    while (countActiveSpecies('common_carp') < 2) {
+      spawnNpcById('common_carp', Number((4.5 + Math.random() * 3.5).toFixed(1)));
+    }
+    return;
+  }
+
+  if (currentLake.id === 'flaming_gorge') {
+    while (countActiveSpecies('utah_chub') < 4) {
+      spawnNpcById('utah_chub', Number((4.0 + Math.random() * 4.5).toFixed(1)));
+    }
+    while (countActiveSpecies('redside_shiner') < 4) {
+      spawnNpcById('redside_shiner', Number((2.2 + Math.random() * 2.2).toFixed(1)));
+    }
+    while (countActiveSpecies('signal_crayfish') < 3) {
+      spawnNpcById('signal_crayfish');
+    }
+    if (player.lengthInches >= 10.0) {
+      while (countActiveSpecies('kokanee_salmon') < 4) {
+        spawnNpcById('kokanee_salmon', Number((6.0 + Math.random() * 4.0).toFixed(1)));
+      }
+      while (countActiveSpecies('yellow_perch') < 3) {
+        spawnNpcById('yellow_perch', Number((4.0 + Math.random() * 3.0).toFixed(1)));
+      }
+    }
+    if (level >= 3 && countActiveSpecies('burbot') < 1) {
+      spawnNpcById('burbot');
+    }
+    return;
+  }
+
+  if (currentLake.id === 'strawberry_reservoir') {
+    while (countActiveSpecies('redside_shiner') < 5) {
+      spawnNpcById('redside_shiner', Number((2.2 + Math.random() * 2.4).toFixed(1)));
+    }
+    while (countActiveSpecies('utah_sucker') < 3) {
+      spawnNpcById('utah_sucker', Number((4.5 + Math.random() * 3.5).toFixed(1)));
+    }
+    while (countActiveSpecies('signal_crayfish') < 3) {
+      spawnNpcById('signal_crayfish');
+    }
+    if (player.lengthInches >= 10.0) {
+      while (countActiveSpecies('kokanee_salmon') < 4) {
+        spawnNpcById('kokanee_salmon', Number((6.0 + Math.random() * 4.0).toFixed(1)));
+      }
+    }
+    return;
   }
 
   if (currentLake.id === 'blackfoot_reservoir' || currentLake.id === 'snake_river') {
@@ -1286,6 +1359,39 @@ function getLakebedTile() {
       tctx.fillRect(x + 3, 0, 18, 12);
       tctx.fillStyle = '#94a3b8';
       tctx.fillRect(x + 6, 0, 12, 3);
+    }
+  } else if (theme === 'willard_mud') {
+    for (let y = 0; y < tile.height; y += 3) {
+      if (y < 12) tctx.fillStyle = '#5c5346';
+      else if (y < 36) tctx.fillStyle = '#443c32';
+      else tctx.fillStyle = '#29241d';
+      tctx.fillRect(0, y, tile.width, 3);
+    }
+    for (let x = 0; x < tile.width; x += 24) {
+      tctx.fillStyle = '#78716c';
+      tctx.fillRect(x + 3, 0, 15, 9);
+    }
+  } else if (theme === 'red_canyon') {
+    for (let y = 0; y < tile.height; y += 3) {
+      if (y < 15) tctx.fillStyle = '#9a3412';
+      else if (y < 42) tctx.fillStyle = '#7c2d12';
+      else tctx.fillStyle = '#431407';
+      tctx.fillRect(0, y, tile.width, 3);
+    }
+    for (let x = 0; x < tile.width; x += 18) {
+      tctx.fillStyle = '#c2410c';
+      tctx.fillRect(x, 0, 12, 6);
+    }
+  } else if (theme === 'mountain_meadow') {
+    for (let y = 0; y < tile.height; y += 3) {
+      if (y < 12) tctx.fillStyle = '#4b5548';
+      else if (y < 36) tctx.fillStyle = '#333b30';
+      else tctx.fillStyle = '#1f241d';
+      tctx.fillRect(0, y, tile.width, 3);
+    }
+    for (let x = 0; x < tile.width; x += 15) {
+      tctx.fillStyle = '#6b7280';
+      tctx.fillRect(x + 3, 3, 6, 3);
     }
   } else {
     for (let y = 0; y < tile.height; y += 3) {

@@ -302,6 +302,212 @@ export const LAKE_REGISTRY = {
       'osprey',
       'white_pelican'
     ]
+  },
+  willard_bay: {
+    id: 'willard_bay',
+    name: 'Willard Bay (Utah — Shallow 16 ft Diked Freshwater Bay)',
+    subtitle: 'Warm Great Salt Lake shoreline reservoir with dense shad schools, wipers & walleye',
+    unlockStorageKey: 'odell_willard_bay_unlocks_v1',
+    starterIds: ['yellow_perch'],
+    unlockChain: {
+      yellow_perch: { nextSpeciesId: 'white_bass', unlockInches: 7.5 },
+      white_bass: { nextSpeciesId: 'wiper', unlockInches: 12.0 },
+      wiper: { nextSpeciesId: 'walleye', unlockInches: 16.5 },
+      walleye: { nextSpeciesId: 'channel_catfish', unlockInches: 20.0 }
+    },
+    substrateTheme: 'willard_mud',
+    worldWidth: 2400,
+    worldHeight: 768,
+    maxDepthFeet: 16,
+    fullDepthScreens: 0.88,
+    levelThresholds: [0, 100, 260, 480],
+    levelStepAfter4: 250,
+    stages: [
+      {
+        level: 1,
+        floorScreens: 0.6,
+        maxFeet: 6,
+        label: 'Riprap Dike & Shallows (0–6 ft)',
+        allowedSpecies: ['zooplankton', 'midge_larvae', 'fathead_minnow', 'threadfin_shad', 'yellow_perch', 'common_carp', 'osprey', 'white_pelican']
+      },
+      {
+        level: 2,
+        floorScreens: 0.76,
+        maxFeet: 12,
+        label: 'Open Mud Flats (0–12 ft)',
+        allowedSpecies: ['zooplankton', 'midge_larvae', 'fathead_minnow', 'threadfin_shad', 'gizzard_shad', 'yellow_perch', 'white_bass', 'common_carp', 'rapala_lure', 'osprey', 'white_pelican']
+      },
+      {
+        level: 3,
+        floorScreens: 0.88,
+        maxFeet: 16,
+        label: 'Deep Dredge Channels (0–16 ft)',
+        allowedSpecies: ['zooplankton', 'midge_larvae', 'fathead_minnow', 'threadfin_shad', 'gizzard_shad', 'yellow_perch', 'white_bass', 'wiper', 'walleye', 'channel_catfish', 'common_carp', 'rapala_lure', 'osprey', 'white_pelican']
+      }
+    ],
+    backgrounds: {
+      skyline: 'assets/backgrounds/bear_lake_skyline.png',
+      midwater: 'assets/backgrounds/bear_lake_midwater.png',
+      lakebed: 'assets/backgrounds/bear_lake_lakebed.png'
+    },
+    depthZones: [
+      { id: 'surface', name: 'Riprap Dike & Shallows (0–6 ft)', minNorm: 0.0, maxNorm: 0.38, tintTop: '#4d7c0f', tintBottom: '#3f6212' },
+      { id: 'littoral', name: 'Open Mud Flats (6–12 ft)', minNorm: 0.38, maxNorm: 0.75, tintTop: '#3f6212', tintBottom: '#365314' },
+      { id: 'profundal', name: 'Deep Dredge Channels (12–16 ft)', minNorm: 0.75, maxNorm: 1.0, tintTop: '#365314', tintBottom: '#1a2e05' }
+    ],
+    speciesIds: [
+      'yellow_perch',
+      'white_bass',
+      'wiper',
+      'walleye',
+      'channel_catfish',
+      'gizzard_shad',
+      'threadfin_shad',
+      'fathead_minnow',
+      'common_carp',
+      'zooplankton',
+      'midge_larvae',
+      'rapala_lure',
+      'osprey',
+      'white_pelican'
+    ]
+  },
+  flaming_gorge: {
+    id: 'flaming_gorge',
+    name: 'Flaming Gorge Reservoir (UT/WY — Deep 200 ft Red-Rock Canyon)',
+    subtitle: 'Deep sandstone canyon reservoir with kokanee schools, trophy Mackinaw & burbot',
+    unlockStorageKey: 'odell_flaming_gorge_unlocks_v1',
+    starterIds: ['utah_chub'],
+    unlockChain: {
+      utah_chub: { nextSpeciesId: 'smallmouth_bass', unlockInches: 8.5 },
+      smallmouth_bass: { nextSpeciesId: 'kokanee_salmon', unlockInches: 13.5 },
+      kokanee_salmon: { nextSpeciesId: 'rainbow_trout', unlockInches: 16.0 },
+      rainbow_trout: { nextSpeciesId: 'lake_trout', unlockInches: 20.0 }
+    },
+    substrateTheme: 'red_canyon',
+    worldWidth: 2400,
+    worldHeight: 1800,
+    maxDepthFeet: 200,
+    fullDepthScreens: 1.85,
+    levelThresholds: [0, 100, 260, 480],
+    levelStepAfter4: 250,
+    stages: [
+      {
+        level: 1,
+        floorScreens: 0.52,
+        maxFeet: 35,
+        label: 'Red-Rock Cobble Points (0–35 ft)',
+        allowedSpecies: ['zooplankton', 'midge_larvae', 'redside_shiner', 'utah_chub', 'signal_crayfish', 'smallmouth_bass', 'yellow_perch', 'osprey', 'white_pelican']
+      },
+      {
+        level: 2,
+        floorScreens: 1.0,
+        maxFeet: 100,
+        label: 'Open Canyon Pelagic Zone (0–100 ft)',
+        allowedSpecies: ['zooplankton', 'midge_larvae', 'redside_shiner', 'utah_chub', 'signal_crayfish', 'smallmouth_bass', 'yellow_perch', 'kokanee_salmon', 'rainbow_trout', 'downrigger_lure', 'osprey', 'white_pelican']
+      },
+      {
+        level: 3,
+        floorScreens: 1.85,
+        maxFeet: 200,
+        label: 'Deep Dam & Canyon Abyss (0–200 ft)',
+        allowedSpecies: ['zooplankton', 'midge_larvae', 'redside_shiner', 'utah_chub', 'signal_crayfish', 'smallmouth_bass', 'yellow_perch', 'kokanee_salmon', 'rainbow_trout', 'burbot', 'lake_trout', 'downrigger_lure', 'osprey', 'white_pelican']
+      }
+    ],
+    backgrounds: {
+      skyline: 'assets/backgrounds/bear_lake_skyline.png',
+      midwater: 'assets/backgrounds/bear_lake_midwater.png',
+      lakebed: 'assets/backgrounds/bear_lake_lakebed.png'
+    },
+    depthZones: [
+      { id: 'surface', name: 'Red-Rock Cobble Points (0–35 ft)', minNorm: 0.0, maxNorm: 0.25, tintTop: '#0284c7', tintBottom: '#0369a1' },
+      { id: 'littoral', name: 'Open Canyon Pelagic Zone (35–100 ft)', minNorm: 0.25, maxNorm: 0.6, tintTop: '#0369a1', tintBottom: '#075985' },
+      { id: 'profundal', name: 'Deep Dam & Canyon Abyss (100–200 ft)', minNorm: 0.6, maxNorm: 1.0, tintTop: '#075985', tintBottom: '#082f49' }
+    ],
+    speciesIds: [
+      'utah_chub',
+      'smallmouth_bass',
+      'kokanee_salmon',
+      'rainbow_trout',
+      'lake_trout',
+      'burbot',
+      'yellow_perch',
+      'redside_shiner',
+      'signal_crayfish',
+      'zooplankton',
+      'midge_larvae',
+      'downrigger_lure',
+      'osprey',
+      'white_pelican'
+    ]
+  },
+  strawberry_reservoir: {
+    id: 'strawberry_reservoir',
+    name: 'Strawberry Reservoir (Utah — High-Mountain 95 ft Trout Basin)',
+    subtitle: 'Productive 7,600 ft alpine reservoir famous for trophy Cutbow & Bear Lake/Bonneville Cutthroat',
+    unlockStorageKey: 'odell_strawberry_unlocks_v1',
+    starterIds: ['redside_shiner'],
+    unlockChain: {
+      redside_shiner: { nextSpeciesId: 'kokanee_salmon', unlockInches: 5.0 },
+      kokanee_salmon: { nextSpeciesId: 'rainbow_trout', unlockInches: 13.5 },
+      rainbow_trout: { nextSpeciesId: 'cutbow', unlockInches: 17.5 },
+      cutbow: { nextSpeciesId: 'bonneville_cutthroat', unlockInches: 21.0 }
+    },
+    substrateTheme: 'mountain_meadow',
+    worldWidth: 2400,
+    worldHeight: 1000,
+    maxDepthFeet: 95,
+    fullDepthScreens: 1.3,
+    levelThresholds: [0, 100, 260, 480],
+    levelStepAfter4: 250,
+    stages: [
+      {
+        level: 1,
+        floorScreens: 0.55,
+        maxFeet: 25,
+        label: 'Submerged Sage & Weed Shallows (0–25 ft)',
+        allowedSpecies: ['zooplankton', 'midge_larvae', 'redside_shiner', 'utah_sucker', 'signal_crayfish', 'osprey', 'white_pelican']
+      },
+      {
+        level: 2,
+        floorScreens: 0.9,
+        maxFeet: 55,
+        label: 'Open Reservoir Basin (0–55 ft)',
+        allowedSpecies: ['zooplankton', 'midge_larvae', 'redside_shiner', 'utah_sucker', 'signal_crayfish', 'kokanee_salmon', 'rainbow_trout', 'rapala_lure', 'osprey', 'white_pelican']
+      },
+      {
+        level: 3,
+        floorScreens: 1.3,
+        maxFeet: 95,
+        label: 'Old Strawberry Channel (0–95 ft)',
+        allowedSpecies: ['zooplankton', 'midge_larvae', 'redside_shiner', 'utah_sucker', 'signal_crayfish', 'kokanee_salmon', 'rainbow_trout', 'cutbow', 'bonneville_cutthroat', 'downrigger_lure', 'rapala_lure', 'osprey', 'white_pelican']
+      }
+    ],
+    backgrounds: {
+      skyline: 'assets/backgrounds/bear_lake_skyline.png',
+      midwater: 'assets/backgrounds/bear_lake_midwater.png',
+      lakebed: 'assets/backgrounds/bear_lake_lakebed.png'
+    },
+    depthZones: [
+      { id: 'surface', name: 'Submerged Sage & Weed Shallows (0–25 ft)', minNorm: 0.0, maxNorm: 0.3, tintTop: '#0ea5e9', tintBottom: '#0d9488' },
+      { id: 'littoral', name: 'Open Reservoir Basin (25–55 ft)', minNorm: 0.3, maxNorm: 0.65, tintTop: '#0d9488', tintBottom: '#0f766e' },
+      { id: 'profundal', name: 'Old Strawberry Channel (55–95 ft)', minNorm: 0.65, maxNorm: 1.0, tintTop: '#0f766e', tintBottom: '#115e59' }
+    ],
+    speciesIds: [
+      'redside_shiner',
+      'kokanee_salmon',
+      'rainbow_trout',
+      'cutbow',
+      'bonneville_cutthroat',
+      'utah_sucker',
+      'signal_crayfish',
+      'midge_larvae',
+      'zooplankton',
+      'downrigger_lure',
+      'rapala_lure',
+      'osprey',
+      'white_pelican'
+    ]
   }
 };
 
