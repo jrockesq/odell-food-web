@@ -642,11 +642,15 @@ function maintainTrophicForage() {
   if (currentLake.id === 'flaming_gorge') {
     const isTinyForager = pid === 'utah_chub' || pid === 'kokanee_salmon';
     const isApex = pid === 'lake_trout';
+    const gapeMax = player.lengthInches * (player.species.gapeRatio || 0.48) * 0.9;
+
     // Dense thermocline zooplankton blooms (35-105 ft) + midge hatches
-    if (isTinyForager || player.lengthInches <= 12.0) {
-      while (countActiveSpecies('zooplankton') < 8) {
-        const thermoY = (0.175 + Math.random() * 0.35) * WORLD_HEIGHT;
-        spawnNpcById('zooplankton', null, Math.min(currentFloorY - 40, thermoY));
+    if (isTinyForager || isApex || player.lengthInches <= 12.0) {
+      if (isTinyForager || player.lengthInches <= 12.0) {
+        while (countActiveSpecies('zooplankton') < 8) {
+          const thermoY = (0.175 + Math.random() * 0.35) * WORLD_HEIGHT;
+          spawnNpcById('zooplankton', null, Math.min(currentFloorY - 40, thermoY));
+        }
       }
       while (countActiveSpecies('midge_larvae') < 3) {
         spawnNpcById('midge_larvae');
@@ -655,21 +659,31 @@ function maintainTrophicForage() {
     while (countActiveSpecies('redside_shiner') < 4) {
       spawnNpcById('redside_shiner', Number((2.2 + Math.random() * 1.8).toFixed(1)));
     }
-    while (countActiveSpecies('signal_crayfish') < 3) {
-      const crayLen = isTinyForager ? 1.5 + Math.random() * 1.5 : 2.2 + Math.random() * 2.0;
-      spawnNpcById('signal_crayfish', Number(crayLen.toFixed(1)));
+    const targetCrayfish = isApex ? 4 : 3;
+    while (countActiveSpecies('signal_crayfish') < targetCrayfish) {
+      const crayMax = isApex ? Math.min(3.5, gapeMax / 1.55) : 3.0;
+      const crayLen = isTinyForager
+        ? 1.5 + Math.random() * 1.5
+        : Math.max(1.8, crayMax - 1.2) + Math.random() * 1.2;
+      spawnNpcById('signal_crayfish', Number(Math.min(crayMax, crayLen).toFixed(1)));
     }
     while (countActiveSpecies('utah_chub') < 4) {
-      const chubLen = isApex ? 5.0 + Math.random() * 5.0 : 3.5 + Math.random() * 3.0;
+      const chubMax = isApex ? Math.min(11.0, gapeMax) : 6.5;
+      const chubMin = Math.min(3.5, chubMax - 1.0);
+      const chubLen = chubMin + Math.random() * Math.max(0.5, chubMax - chubMin);
       spawnNpcById('utah_chub', Number(chubLen.toFixed(1)));
     }
     while (countActiveSpecies('yellow_perch') < 3) {
-      const perchLen = isApex ? 4.5 + Math.random() * 4.0 : 3.0 + Math.random() * 3.0;
+      const perchMax = isApex ? Math.min(9.5, gapeMax) : 6.0;
+      const perchMin = Math.min(3.2, perchMax - 1.0);
+      const perchLen = perchMin + Math.random() * Math.max(0.5, perchMax - perchMin);
       spawnNpcById('yellow_perch', Number(perchLen.toFixed(1)));
     }
     if (level >= 2 || player.lengthInches >= 10.0) {
       while (countActiveSpecies('kokanee_salmon') < 4) {
-        const kokLen = isApex ? 6.0 + Math.random() * 7.0 : 4.5 + Math.random() * 3.0;
+        const kokMax = isApex ? Math.min(13.0, gapeMax) : 7.5;
+        const kokMin = Math.min(3.5, kokMax - 1.0);
+        const kokLen = kokMin + Math.random() * Math.max(0.5, kokMax - kokMin);
         spawnNpcById('kokanee_salmon', Number(kokLen.toFixed(1)));
       }
     }
