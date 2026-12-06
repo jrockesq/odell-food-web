@@ -1825,7 +1825,8 @@ export const SPECIES_REGISTRY = {
   redside_shiner: {
     id: 'redside_shiner',
     name: 'Redside Shiner',
-    playable: false,
+    playable: true,
+    tier: 'starter',
     role: 'fish',
     diet: ['zooplankton', 'midge_larvae', 'redside_shiner', 'signal_crayfish'],
     threats: ['brown_trout', 'rainbow_trout', 'bull_trout', 'yellowstone_cutthroat', 'smallmouth_bass', 'yellow_perch', 'northern_pikeminnow', 'walleye', 'osprey', 'great_blue_heron'],

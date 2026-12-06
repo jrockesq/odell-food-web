@@ -309,6 +309,7 @@ export const LAKE_REGISTRY = {
     subtitle: 'Warm Great Salt Lake shoreline reservoir with gizzard shad, panfish, catfish, walleye & wipers',
     unlockStorageKey: 'odell_willard_bay_unlocks_v2',
     starterIds: ['bluegill'],
+    playableIds: ['bluegill', 'black_crappie', 'yellow_perch', 'channel_catfish', 'walleye', 'wiper'],
     unlockChain: {
       bluegill: { nextSpeciesId: 'black_crappie', unlockInches: 6.5 },
       black_crappie: { nextSpeciesId: 'yellow_perch', unlockInches: 9.5 },
@@ -377,13 +378,18 @@ export const LAKE_REGISTRY = {
     id: 'flaming_gorge',
     name: 'Flaming Gorge Reservoir (UT/WY — Deep 200 ft Red-Rock Canyon)',
     subtitle: 'Deep sandstone canyon reservoir with kokanee schools, trophy Mackinaw & burbot',
-    unlockStorageKey: 'odell_flaming_gorge_unlocks_v1',
+    unlockStorageKey: 'odell_flaming_gorge_unlocks_v2',
     starterIds: ['utah_chub'],
+    playableIds: ['utah_chub', 'mottled_sculpin', 'yellow_perch', 'mountain_whitefish', 'smallmouth_bass', 'kokanee_salmon', 'rainbow_trout', 'burbot', 'lake_trout'],
     unlockChain: {
-      utah_chub: { nextSpeciesId: 'smallmouth_bass', unlockInches: 8.5 },
-      smallmouth_bass: { nextSpeciesId: 'kokanee_salmon', unlockInches: 13.5 },
+      utah_chub: { nextSpeciesId: 'mottled_sculpin', unlockInches: 7.5 },
+      mottled_sculpin: { nextSpeciesId: 'yellow_perch', unlockInches: 4.5 },
+      yellow_perch: { nextSpeciesId: 'mountain_whitefish', unlockInches: 8.5 },
+      mountain_whitefish: { nextSpeciesId: 'smallmouth_bass', unlockInches: 12.5 },
+      smallmouth_bass: { nextSpeciesId: 'kokanee_salmon', unlockInches: 14.5 },
       kokanee_salmon: { nextSpeciesId: 'rainbow_trout', unlockInches: 16.0 },
-      rainbow_trout: { nextSpeciesId: 'lake_trout', unlockInches: 20.0 }
+      rainbow_trout: { nextSpeciesId: 'burbot', unlockInches: 20.0 },
+      burbot: { nextSpeciesId: 'lake_trout', unlockInches: 24.0 }
     },
     substrateTheme: 'red_canyon',
     worldWidth: 2400,
@@ -454,6 +460,7 @@ export const LAKE_REGISTRY = {
     subtitle: 'Productive 7,600 ft alpine reservoir famous for trophy Cutbow & Bear Lake/Bonneville Cutthroat',
     unlockStorageKey: 'odell_strawberry_unlocks_v1',
     starterIds: ['redside_shiner'],
+    playableIds: ['redside_shiner', 'kokanee_salmon', 'rainbow_trout', 'cutbow', 'bonneville_cutthroat'],
     unlockChain: {
       redside_shiner: { nextSpeciesId: 'kokanee_salmon', unlockInches: 5.0 },
       kokanee_salmon: { nextSpeciesId: 'rainbow_trout', unlockInches: 13.5 },
