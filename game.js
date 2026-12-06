@@ -429,7 +429,7 @@ function startGame(species) {
     spawnNpcById('osprey');
     spawnNpcById('smallmouth_bass', Number((11 + Math.random() * 5).toFixed(1)));
   } else if (currentLake.id === 'willard_bay') {
-    ['threadfin_shad', 'gizzard_shad', 'fathead_minnow', 'threadfin_shad', 'gizzard_shad'].forEach((id) =>
+    ['gizzard_shad', 'fathead_minnow', 'bluegill', 'black_crappie', 'gizzard_shad'].forEach((id) =>
       spawnNpcById(id)
     );
     spawnNpcById('white_pelican');
@@ -554,6 +554,8 @@ function isEdiblePrey(npc) {
     npc.species.id === 'gizzard_shad' ||
     npc.species.id === 'threadfin_shad' ||
     npc.species.id === 'yellow_perch' ||
+    npc.species.id === 'bluegill' ||
+    npc.species.id === 'black_crappie' ||
     npc.species.id === 'kokanee_salmon'
   );
 }
@@ -600,14 +602,22 @@ function maintainTrophicForage() {
   }
 
   if (currentLake.id === 'willard_bay') {
-    while (countActiveSpecies('threadfin_shad') < 5) {
-      spawnNpcById('threadfin_shad', Number((2.5 + Math.random() * 2.0).toFixed(1)));
-    }
-    while (countActiveSpecies('gizzard_shad') < 4) {
-      spawnNpcById('gizzard_shad', Number((3.5 + Math.random() * 3.5).toFixed(1)));
+    while (countActiveSpecies('gizzard_shad') < 6) {
+      const isJuvenile = Math.random() < 0.65;
+      const shadLen = isJuvenile ? 2.5 + Math.random() * 3.0 : 6.0 + Math.random() * 4.0;
+      spawnNpcById('gizzard_shad', Number(shadLen.toFixed(1)));
     }
     while (countActiveSpecies('fathead_minnow') < 4) {
       spawnNpcById('fathead_minnow', Number((2.0 + Math.random() * 1.5).toFixed(1)));
+    }
+    while (countActiveSpecies('bluegill') < 3) {
+      spawnNpcById('bluegill', Number((3.0 + Math.random() * 3.0).toFixed(1)));
+    }
+    while (countActiveSpecies('black_crappie') < 3) {
+      spawnNpcById('black_crappie', Number((4.0 + Math.random() * 3.5).toFixed(1)));
+    }
+    while (countActiveSpecies('yellow_perch') < 2) {
+      spawnNpcById('yellow_perch', Number((4.0 + Math.random() * 3.5).toFixed(1)));
     }
     while (countActiveSpecies('common_carp') < 2) {
       spawnNpcById('common_carp', Number((4.5 + Math.random() * 3.5).toFixed(1)));

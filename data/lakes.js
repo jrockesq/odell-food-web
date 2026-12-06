@@ -306,14 +306,15 @@ export const LAKE_REGISTRY = {
   willard_bay: {
     id: 'willard_bay',
     name: 'Willard Bay (Utah — Shallow 16 ft Diked Freshwater Bay)',
-    subtitle: 'Warm Great Salt Lake shoreline reservoir with dense shad schools, wipers & walleye',
-    unlockStorageKey: 'odell_willard_bay_unlocks_v1',
-    starterIds: ['yellow_perch'],
+    subtitle: 'Warm Great Salt Lake shoreline reservoir with gizzard shad, panfish, catfish, walleye & wipers',
+    unlockStorageKey: 'odell_willard_bay_unlocks_v2',
+    starterIds: ['bluegill'],
     unlockChain: {
-      yellow_perch: { nextSpeciesId: 'white_bass', unlockInches: 7.5 },
-      white_bass: { nextSpeciesId: 'wiper', unlockInches: 12.0 },
-      wiper: { nextSpeciesId: 'walleye', unlockInches: 16.5 },
-      walleye: { nextSpeciesId: 'channel_catfish', unlockInches: 20.0 }
+      bluegill: { nextSpeciesId: 'black_crappie', unlockInches: 6.5 },
+      black_crappie: { nextSpeciesId: 'yellow_perch', unlockInches: 9.5 },
+      yellow_perch: { nextSpeciesId: 'channel_catfish', unlockInches: 11.0 },
+      channel_catfish: { nextSpeciesId: 'walleye', unlockInches: 17.5 },
+      walleye: { nextSpeciesId: 'wiper', unlockInches: 21.0 }
     },
     substrateTheme: 'willard_mud',
     worldWidth: 2400,
@@ -328,21 +329,21 @@ export const LAKE_REGISTRY = {
         floorScreens: 0.6,
         maxFeet: 6,
         label: 'Riprap Dike & Shallows (0–6 ft)',
-        allowedSpecies: ['zooplankton', 'midge_larvae', 'fathead_minnow', 'threadfin_shad', 'yellow_perch', 'common_carp', 'osprey', 'white_pelican']
+        allowedSpecies: ['zooplankton', 'midge_larvae', 'fathead_minnow', 'gizzard_shad', 'bluegill', 'black_crappie', 'yellow_perch', 'common_carp', 'osprey', 'white_pelican']
       },
       {
         level: 2,
         floorScreens: 0.76,
         maxFeet: 12,
         label: 'Open Mud Flats (0–12 ft)',
-        allowedSpecies: ['zooplankton', 'midge_larvae', 'fathead_minnow', 'threadfin_shad', 'gizzard_shad', 'yellow_perch', 'white_bass', 'common_carp', 'rapala_lure', 'osprey', 'white_pelican']
+        allowedSpecies: ['zooplankton', 'midge_larvae', 'fathead_minnow', 'gizzard_shad', 'bluegill', 'black_crappie', 'yellow_perch', 'channel_catfish', 'common_carp', 'rapala_lure', 'osprey', 'white_pelican']
       },
       {
         level: 3,
         floorScreens: 0.88,
         maxFeet: 16,
         label: 'Deep Dredge Channels (0–16 ft)',
-        allowedSpecies: ['zooplankton', 'midge_larvae', 'fathead_minnow', 'threadfin_shad', 'gizzard_shad', 'yellow_perch', 'white_bass', 'wiper', 'walleye', 'channel_catfish', 'common_carp', 'rapala_lure', 'osprey', 'white_pelican']
+        allowedSpecies: ['zooplankton', 'midge_larvae', 'fathead_minnow', 'gizzard_shad', 'bluegill', 'black_crappie', 'yellow_perch', 'channel_catfish', 'walleye', 'wiper', 'common_carp', 'rapala_lure', 'osprey', 'white_pelican']
       }
     ],
     backgrounds: {
@@ -356,13 +357,13 @@ export const LAKE_REGISTRY = {
       { id: 'profundal', name: 'Deep Dredge Channels (12–16 ft)', minNorm: 0.75, maxNorm: 1.0, tintTop: '#365314', tintBottom: '#1a2e05' }
     ],
     speciesIds: [
+      'bluegill',
+      'black_crappie',
       'yellow_perch',
-      'white_bass',
-      'wiper',
-      'walleye',
       'channel_catfish',
+      'walleye',
+      'wiper',
       'gizzard_shad',
-      'threadfin_shad',
       'fathead_minnow',
       'common_carp',
       'zooplankton',
