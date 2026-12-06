@@ -858,6 +858,15 @@ function checkLevelUp() {
   }
 }
 
+function formatLength(inches) {
+  if (inches >= 36) {
+    const ft = Math.floor(inches / 12);
+    const rem = Math.round(inches % 12);
+    return `${ft} ft ${rem} in (${inches.toFixed(1)} in)`;
+  }
+  return `${inches.toFixed(1)} in`;
+}
+
 function updateHud() {
   if (!player) return;
   const milestone = getActiveDepthMilestone();
@@ -866,7 +875,7 @@ function updateHud() {
   const unlockedSet = getUnlockedSet();
   if (nextUnlock && !unlockedSet.has(nextUnlock.nextSpeciesId)) {
     const nextName = SPECIES_REGISTRY[nextUnlock.nextSpeciesId]?.name || nextUnlock.nextSpeciesId;
-    hudSizeEl.textContent = `Length: ${player.lengthInches.toFixed(1)} / ${nextUnlock.unlockInches.toFixed(1)} in (Next: ${nextName})`;
+    hudSizeEl.textContent = `Length: ${formatLength(player.lengthInches)} / ${nextUnlock.unlockInches.toFixed(1)} in (Next: ${nextName})`;
     switchFishBtn?.classList.add('hidden');
   } else {
     const weightLbs =
@@ -874,7 +883,7 @@ function updateHud() {
       Math.pow(player.lengthInches, 3) *
       (player.girthScale || 1.0);
     const girthTag = player.girthScale > 1.04 ? ' (Trophy Girth!)' : '';
-    hudSizeEl.textContent = `Length: ${player.lengthInches.toFixed(1)} in • ${weightLbs.toFixed(2)} lbs${girthTag}`;
+    hudSizeEl.textContent = `Length: ${formatLength(player.lengthInches)} • ${weightLbs.toFixed(2)} lbs${girthTag}`;
     if (nextUnlock && unlockedSet.has(nextUnlock.nextSpeciesId) && switchFishBtn) {
       const nextName = SPECIES_REGISTRY[nextUnlock.nextSpeciesId]?.name || nextUnlock.nextSpeciesId;
       switchFishBtn.textContent = `Play ${nextName} ➔`;
@@ -893,7 +902,7 @@ function endGame(title, reason) {
   state = 'gameover';
   gameoverTitleEl.textContent = title;
   const regNote = player.species.regulation ? ` (${player.species.regulation})` : '';
-  gameoverSummaryEl.textContent = `${reason} Level Reached: ${level} | Final Points: ${score} | Final Size: ${player.lengthInches.toFixed(1)} in${regNote}.`;
+  gameoverSummaryEl.textContent = `${reason} Level Reached: ${level} | Final Points: ${score} | Final Size: ${formatLength(player.lengthInches)}${regNote}.`;
   gameoverOverlay.classList.remove('hidden');
   updateHud();
 }
@@ -1012,14 +1021,17 @@ function performEatStrike() {
       player.species.trophyMaxInches || Math.round(player.species.maxLengthInches * 1.3);
 
     if (player.lengthInches >= unlockThreshold) {
+      const postRate = player.species.id === 'white_sturgeon' ? 0.55 : 0.38;
       player.lengthInches = Math.min(
         trophyMax,
-        Number((player.lengthInches + baseGrowth * 0.38).toFixed(2))
+        Number((player.lengthInches + baseGrowth * postRate).toFixed(2))
       );
-      const girthStart = unlockThreshold + (trophyMax - unlockThreshold) * 0.3;
+      const girthStart =
+        player.species.girthStartInches ?? unlockThreshold + (trophyMax - unlockThreshold) * 0.3;
+      const maxGirthBonus = player.species.id === 'white_sturgeon' ? 0.32 : 0.36;
       if (player.lengthInches > girthStart) {
         const t = Math.max(0, Math.min(1, (player.lengthInches - girthStart) / Math.max(1, trophyMax - girthStart)));
-        player.girthScale = Number((1.0 + t * 0.36).toFixed(3));
+        player.girthScale = Number((1.0 + t * maxGirthBonus).toFixed(3));
       } else {
         player.girthScale = 1.0;
       }
@@ -1083,7 +1095,9 @@ function canPredatorEatPlayer(npc) {
     return false;
   }
   if (npc.species.id === 'white_pelican' || npc.species.id === 'osprey') {
-    return player.y < 240 && player.lengthInches >= (npc.species.minPreyInches || 6.5);
+    const minPrey = npc.species.minPreyInches || 6.5;
+    const maxPrey = npc.species.maxPreyInches || 22.0;
+    return player.y < 240 && player.lengthInches >= minPrey && player.lengthInches <= maxPrey;
   }
   if (!npc.species.diet.includes(player.species.id)) {
     return false;
