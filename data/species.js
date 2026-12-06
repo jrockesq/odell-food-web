@@ -362,7 +362,7 @@ export const SPECIES_REGISTRY = {
     playable: true,
     tier: 'predator',
     role: 'fish',
-    diet: ['zooplankton', 'midge_larvae', 'redside_shiner', 'signal_crayfish'],
+    diet: ['zooplankton', 'midge_larvae'],
     threats: ['lake_trout', 'rainbow_trout', 'cutbow', 'bonneville_cutthroat', 'burbot', 'osprey', 'white_pelican'],
     preferredDepth: 'pelagic',
     spawnDepthRange: [0.25, 0.6],

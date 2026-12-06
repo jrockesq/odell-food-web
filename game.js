@@ -149,34 +149,33 @@ function getActiveDepthMilestone(species = player?.species, lengthInches = playe
   }
 
   const path = species?.depthPath;
-  const pathMaxFeet = path && path.length > 0 ? path[path.length - 1].maxFeet : 0;
-  // Flaming Gorge always uses its 3-tier lake stages (0-40 -> 0-100 -> 0-200 ft) for all 5 fish
-  if (currentLake.id !== 'flaming_gorge' && path && path.length > 0 && pathMaxFeet >= lakeMaxFeet * 0.65) {
-    let idx = 0;
+  let speciesMaxFeet = 0;
+  let speciesFloorScreens = 0;
+  let speciesLabel = stage.label;
+  let idx = Math.min(level - 1, (currentLake.stages?.length || 1) - 1);
+  let nextMilestone = idx < (currentLake.stages?.length || 1) - 1 ? getActiveStage(idx + 2) : null;
+
+  if (path && path.length > 0) {
+    let pIdx = 0;
     for (let i = 0; i < path.length; i++) {
-      if (lengthInches >= path[i].minInches) idx = i;
+      if (lengthInches >= path[i].minInches) pIdx = i;
     }
-    const m = path[idx];
-    return {
-      ...m,
-      maxFeet: Math.min(Math.max(m.maxFeet, stage.maxFeet), lakeMaxFeet),
-      floorScreens: Math.min(Math.max(m.floorScreens, stage.floorScreens), lakeMaxScreens),
-      index: idx,
-      isMax: idx === path.length - 1,
-      next: path[idx + 1] || null
-    };
+    speciesMaxFeet = path[pIdx].maxFeet;
+    speciesFloorScreens = path[pIdx].floorScreens;
+    if (speciesMaxFeet >= stage.maxFeet) {
+      speciesLabel = path[pIdx].label;
+      if (path[pIdx + 1]) nextMilestone = path[pIdx + 1];
+    }
   }
 
-  const maxStageIdx = (currentLake.stages?.length || 1) - 1;
-  const curIdx = Math.min(level - 1, maxStageIdx);
   return {
     minInches: 0,
-    maxFeet: Math.min(stage.maxFeet, lakeMaxFeet),
-    floorScreens: Math.min(stage.floorScreens, lakeMaxScreens),
-    label: stage.label,
-    index: curIdx,
-    isMax: curIdx >= maxStageIdx,
-    next: curIdx < maxStageIdx ? getActiveStage(curIdx + 2) : null
+    maxFeet: Math.min(Math.max(speciesMaxFeet, stage.maxFeet), lakeMaxFeet),
+    floorScreens: Math.min(Math.max(speciesFloorScreens, stage.floorScreens), lakeMaxScreens),
+    label: speciesLabel,
+    index: idx,
+    isMax: idx >= (currentLake.stages?.length || 1) - 1 && speciesMaxFeet >= lakeMaxFeet,
+    next: nextMilestone
   };
 }
 
@@ -601,8 +600,8 @@ function maintainTrophicForage() {
   if (!player) return;
   const pid = player.species.id;
 
-  // Cap zooplankton to 1 background cluster once player > 12.0 in
-  if (player.lengthInches > 12.0) {
+  // Cap zooplankton to 1 background cluster once player > 12.0 in (except planktivores like Kokanee)
+  if (player.lengthInches > 12.0 && pid !== 'kokanee_salmon') {
     let seenPlankton = 0;
     npcs = npcs.filter((n) => {
       if (n.species.id !== 'zooplankton') return true;
@@ -643,6 +642,16 @@ function maintainTrophicForage() {
   if (currentLake.id === 'flaming_gorge') {
     const isTinyForager = pid === 'utah_chub' || pid === 'kokanee_salmon';
     const isApex = pid === 'lake_trout';
+    // Dense thermocline zooplankton blooms (35-105 ft) + midge hatches
+    if (isTinyForager || player.lengthInches <= 12.0) {
+      while (countActiveSpecies('zooplankton') < 8) {
+        const thermoY = (0.175 + Math.random() * 0.35) * WORLD_HEIGHT;
+        spawnNpcById('zooplankton', null, Math.min(currentFloorY - 40, thermoY));
+      }
+      while (countActiveSpecies('midge_larvae') < 3) {
+        spawnNpcById('midge_larvae');
+      }
+    }
     while (countActiveSpecies('redside_shiner') < 4) {
       spawnNpcById('redside_shiner', Number((2.2 + Math.random() * 1.8).toFixed(1)));
     }
@@ -680,6 +689,15 @@ function maintainTrophicForage() {
   }
 
   if (currentLake.id === 'strawberry_reservoir') {
+    if (pid === 'kokanee_salmon' || pid === 'redside_shiner' || player.lengthInches <= 12.0) {
+      while (countActiveSpecies('zooplankton') < 8) {
+        const thermoY = (0.21 + Math.random() * 0.42) * WORLD_HEIGHT;
+        spawnNpcById('zooplankton', null, Math.min(currentFloorY - 40, thermoY));
+      }
+      while (countActiveSpecies('midge_larvae') < 3) {
+        spawnNpcById('midge_larvae');
+      }
+    }
     while (countActiveSpecies('redside_shiner') < 5) {
       spawnNpcById('redside_shiner', Number((2.2 + Math.random() * 2.4).toFixed(1)));
     }
@@ -1044,6 +1062,12 @@ function performEatStrike() {
       closest.species.id === 'bonneville_cisco' || closest.species.id === 'bear_lake_sculpin'
         ? 30
         : closest.species.points || 20;
+    if (
+      player.species.id === 'kokanee_salmon' &&
+      (closest.species.id === 'zooplankton' || closest.species.id === 'midge_larvae')
+    ) {
+      starterPts = 30 + (level - 1) * 5;
+    }
     if (player.schooling && closest.species.id === 'zooplankton') {
       starterPts = Math.round(starterPts * 1.25);
     }
@@ -1052,8 +1076,12 @@ function performEatStrike() {
 
     const isStarterSculpin =
       player.species.id === 'mottled_sculpin' || player.species.id === 'bear_lake_sculpin';
-    const baseGrowth =
-      closest.lengthInches >= 4.0
+    const isKokaneePlankton =
+      player.species.id === 'kokanee_salmon' &&
+      (closest.species.id === 'zooplankton' || closest.species.id === 'midge_larvae');
+    const baseGrowth = isKokaneePlankton
+      ? 0.4
+      : closest.lengthInches >= 4.0
         ? Math.max(0.45, closest.lengthInches * 0.14)
         : isStarterSculpin
           ? Math.max(0.22, closest.lengthInches * 0.15)
