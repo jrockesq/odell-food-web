@@ -398,21 +398,21 @@ export const LAKE_REGISTRY = {
         floorScreens: 0.52,
         maxFeet: 40,
         label: 'Red-Rock Cobble Points (0–40 ft)',
-        allowedSpecies: ['zooplankton', 'midge_larvae', 'redside_shiner', 'utah_chub', 'signal_crayfish', 'smallmouth_bass', 'yellow_perch', 'osprey', 'white_pelican']
+        allowedSpecies: ['zooplankton', 'midge_larvae', 'redside_shiner', 'speckled_dace', 'longnose_dace', 'fathead_minnow', 'mottled_sculpin', 'utah_chub', 'utah_sucker', 'mountain_whitefish', 'signal_crayfish', 'smallmouth_bass', 'yellow_perch', 'osprey', 'white_pelican']
       },
       {
         level: 2,
         floorScreens: 1.0,
         maxFeet: 100,
         label: 'Open Canyon Pelagic Zone (0–100 ft)',
-        allowedSpecies: ['zooplankton', 'midge_larvae', 'redside_shiner', 'utah_chub', 'signal_crayfish', 'smallmouth_bass', 'yellow_perch', 'kokanee_salmon', 'rainbow_trout', 'downrigger_lure', 'osprey', 'white_pelican']
+        allowedSpecies: ['zooplankton', 'midge_larvae', 'redside_shiner', 'speckled_dace', 'longnose_dace', 'fathead_minnow', 'mottled_sculpin', 'utah_chub', 'utah_sucker', 'mountain_whitefish', 'signal_crayfish', 'smallmouth_bass', 'yellow_perch', 'kokanee_salmon', 'rainbow_trout', 'downrigger_lure', 'osprey', 'white_pelican']
       },
       {
         level: 3,
         floorScreens: 1.85,
         maxFeet: 200,
         label: 'Deep Dam & Canyon Abyss (0–200 ft)',
-        allowedSpecies: ['zooplankton', 'midge_larvae', 'redside_shiner', 'utah_chub', 'signal_crayfish', 'smallmouth_bass', 'yellow_perch', 'kokanee_salmon', 'rainbow_trout', 'burbot', 'lake_trout', 'downrigger_lure', 'osprey', 'white_pelican']
+        allowedSpecies: ['zooplankton', 'midge_larvae', 'redside_shiner', 'speckled_dace', 'longnose_dace', 'fathead_minnow', 'mottled_sculpin', 'utah_chub', 'utah_sucker', 'mountain_whitefish', 'signal_crayfish', 'smallmouth_bass', 'yellow_perch', 'kokanee_salmon', 'rainbow_trout', 'burbot', 'lake_trout', 'downrigger_lure', 'osprey', 'white_pelican']
       }
     ],
     backgrounds: {
@@ -434,6 +434,12 @@ export const LAKE_REGISTRY = {
       'burbot',
       'yellow_perch',
       'redside_shiner',
+      'speckled_dace',
+      'longnose_dace',
+      'fathead_minnow',
+      'mottled_sculpin',
+      'mountain_whitefish',
+      'utah_sucker',
       'signal_crayfish',
       'zooplankton',
       'midge_larvae',

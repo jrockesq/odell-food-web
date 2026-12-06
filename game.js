@@ -168,6 +168,18 @@ function getActiveDepthMilestone(species = player?.species, lengthInches = playe
     }
   }
 
+  if (level >= 3) {
+    return {
+      minInches: 0,
+      maxFeet: lakeMaxFeet,
+      floorScreens: lakeMaxScreens,
+      label: stage.label,
+      index: idx,
+      isMax: true,
+      next: null
+    };
+  }
+
   return {
     minInches: 0,
     maxFeet: Math.min(Math.max(speciesMaxFeet, stage.maxFeet), lakeMaxFeet),
@@ -565,7 +577,8 @@ function isEdiblePrey(npc) {
     npc.species.id === 'yellow_perch' ||
     npc.species.id === 'bluegill' ||
     npc.species.id === 'black_crappie' ||
-    npc.species.id === 'kokanee_salmon'
+    npc.species.id === 'kokanee_salmon' ||
+    npc.species.id === 'mountain_whitefish'
   );
 }
 
@@ -656,8 +669,26 @@ function maintainTrophicForage() {
         spawnNpcById('midge_larvae');
       }
     }
-    while (countActiveSpecies('redside_shiner') < 4) {
+    while (countActiveSpecies('redside_shiner') < 3) {
       spawnNpcById('redside_shiner', Number((2.2 + Math.random() * 1.8).toFixed(1)));
+    }
+    const fgMinnows = ['speckled_dace', 'longnose_dace', 'fathead_minnow'];
+    const activeFgMinnows = fgMinnows.reduce((sum, id) => sum + countActiveSpecies(id), 0);
+    for (let m = activeFgMinnows; m < 5; m++) {
+      spawnNpcById(fgMinnows[m % fgMinnows.length], Number((2.2 + Math.random() * 1.6).toFixed(1)));
+    }
+    while (countActiveSpecies('mottled_sculpin') < 3) {
+      spawnNpcById('mottled_sculpin', Number((2.5 + Math.random() * 1.8).toFixed(1)));
+    }
+    while (countActiveSpecies('mountain_whitefish') < 2) {
+      const mwMax = isApex ? Math.min(10.0, gapeMax) : 6.0;
+      const mwMin = Math.min(3.5, mwMax - 0.8);
+      spawnNpcById('mountain_whitefish', Number((mwMin + Math.random() * Math.max(0.5, mwMax - mwMin)).toFixed(1)));
+    }
+    while (countActiveSpecies('utah_sucker') < 2) {
+      const usMax = isApex ? Math.min(10.0, gapeMax) : 6.0;
+      const usMin = Math.min(3.5, usMax - 0.8);
+      spawnNpcById('utah_sucker', Number((usMin + Math.random() * Math.max(0.5, usMax - usMin)).toFixed(1)));
     }
     const targetCrayfish = isApex ? 4 : 3;
     while (countActiveSpecies('signal_crayfish') < targetCrayfish) {
@@ -778,11 +809,28 @@ function maintainTrophicForage() {
     'walleye'
   ].includes(pid);
   if (isPiscivore && player.lengthInches >= 7.5) {
+    const gapeMax = player.lengthInches * (player.species.gapeRatio || 0.48) * 0.9;
     if (countActiveSpecies('bonneville_cisco') < 6) {
-      spawnCiscoSchool();
+      if (player.lengthInches < 12.0) {
+        for (let i = 0; i < 3; i++) {
+          spawnNpcById('bonneville_cisco', Number((3.0 + Math.random() * 0.8).toFixed(1)));
+        }
+      } else {
+        spawnCiscoSchool();
+      }
+    }
+    if (pid === 'lake_trout' && player.lengthInches < 14.0) {
+      while (countActiveSpecies('bear_lake_sculpin') < 3) {
+        spawnNpcById('bear_lake_sculpin', Number((2.2 + Math.random() * Math.min(1.6, gapeMax / 1.45 - 2.2)).toFixed(1)));
+      }
+      while (countActiveSpecies('midge_larvae') < 3) {
+        spawnNpcById('midge_larvae');
+      }
     }
     while (countActiveSpecies('bonneville_whitefish') < 2) {
-      spawnNpcById('bonneville_whitefish', Number((5.0 + Math.random() * 3.5).toFixed(1)));
+      const wfMax = Math.min(8.5, gapeMax);
+      const wfMin = Math.min(4.0, wfMax - 0.8);
+      spawnNpcById('bonneville_whitefish', Number((wfMin + Math.random() * Math.max(0.5, wfMax - wfMin)).toFixed(1)));
     }
     if (player.lengthInches >= 11.0 && countActiveSpecies('rapala_lure') < 1) {
       spawnNpcById('rapala_lure');
