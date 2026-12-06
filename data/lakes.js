@@ -390,14 +390,14 @@ export const LAKE_REGISTRY = {
     worldHeight: 1800,
     maxDepthFeet: 200,
     fullDepthScreens: 1.85,
-    levelThresholds: [0, 100, 260, 480],
-    levelStepAfter4: 250,
+    levelThresholds: [0, 100, 240, 420],
+    levelStepAfter4: 220,
     stages: [
       {
         level: 1,
         floorScreens: 0.52,
-        maxFeet: 35,
-        label: 'Red-Rock Cobble Points (0–35 ft)',
+        maxFeet: 40,
+        label: 'Red-Rock Cobble Points (0–40 ft)',
         allowedSpecies: ['zooplankton', 'midge_larvae', 'redside_shiner', 'utah_chub', 'signal_crayfish', 'smallmouth_bass', 'yellow_perch', 'osprey', 'white_pelican']
       },
       {

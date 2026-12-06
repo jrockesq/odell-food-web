@@ -150,8 +150,8 @@ function getActiveDepthMilestone(species = player?.species, lengthInches = playe
 
   const path = species?.depthPath;
   const pathMaxFeet = path && path.length > 0 ? path[path.length - 1].maxFeet : 0;
-  // Use species depthPath only if it scales to this deep lake; otherwise use lake stages
-  if (path && path.length > 0 && pathMaxFeet >= lakeMaxFeet * 0.65) {
+  // Flaming Gorge always uses its 3-tier lake stages (0-40 -> 0-100 -> 0-200 ft) for all 5 fish
+  if (currentLake.id !== 'flaming_gorge' && path && path.length > 0 && pathMaxFeet >= lakeMaxFeet * 0.65) {
     let idx = 0;
     for (let i = 0; i < path.length; i++) {
       if (lengthInches >= path[i].minInches) idx = i;
@@ -641,25 +641,40 @@ function maintainTrophicForage() {
   }
 
   if (currentLake.id === 'flaming_gorge') {
-    while (countActiveSpecies('utah_chub') < 4) {
-      spawnNpcById('utah_chub', Number((4.0 + Math.random() * 4.5).toFixed(1)));
-    }
+    const isTinyForager = pid === 'utah_chub' || pid === 'kokanee_salmon';
+    const isApex = pid === 'lake_trout';
     while (countActiveSpecies('redside_shiner') < 4) {
-      spawnNpcById('redside_shiner', Number((2.2 + Math.random() * 2.2).toFixed(1)));
+      spawnNpcById('redside_shiner', Number((2.2 + Math.random() * 1.8).toFixed(1)));
     }
     while (countActiveSpecies('signal_crayfish') < 3) {
-      spawnNpcById('signal_crayfish');
+      const crayLen = isTinyForager ? 1.5 + Math.random() * 1.5 : 2.2 + Math.random() * 2.0;
+      spawnNpcById('signal_crayfish', Number(crayLen.toFixed(1)));
     }
-    if (player.lengthInches >= 10.0) {
+    while (countActiveSpecies('utah_chub') < 4) {
+      const chubLen = isApex ? 5.0 + Math.random() * 5.0 : 3.5 + Math.random() * 3.0;
+      spawnNpcById('utah_chub', Number(chubLen.toFixed(1)));
+    }
+    while (countActiveSpecies('yellow_perch') < 3) {
+      const perchLen = isApex ? 4.5 + Math.random() * 4.0 : 3.0 + Math.random() * 3.0;
+      spawnNpcById('yellow_perch', Number(perchLen.toFixed(1)));
+    }
+    if (level >= 2 || player.lengthInches >= 10.0) {
       while (countActiveSpecies('kokanee_salmon') < 4) {
-        spawnNpcById('kokanee_salmon', Number((6.0 + Math.random() * 4.0).toFixed(1)));
-      }
-      while (countActiveSpecies('yellow_perch') < 3) {
-        spawnNpcById('yellow_perch', Number((4.0 + Math.random() * 3.0).toFixed(1)));
+        const kokLen = isApex ? 6.0 + Math.random() * 7.0 : 4.5 + Math.random() * 3.0;
+        spawnNpcById('kokanee_salmon', Number(kokLen.toFixed(1)));
       }
     }
-    if (level >= 3 && countActiveSpecies('burbot') < 1) {
-      spawnNpcById('burbot');
+    if (level >= 3) {
+      if (isApex) {
+        while (countActiveSpecies('burbot') < 2) {
+          spawnNpcById('burbot', Number((6.0 + Math.random() * 5.0).toFixed(1)));
+        }
+        while (countActiveSpecies('rainbow_trout') < 2) {
+          spawnNpcById('rainbow_trout', Number((7.0 + Math.random() * 6.0).toFixed(1)));
+        }
+      } else if (countActiveSpecies('burbot') < 1) {
+        spawnNpcById('burbot', Number((18.0 + Math.random() * 10.0).toFixed(1)));
+      }
     }
     return;
   }
@@ -1212,9 +1227,10 @@ function update() {
   const currentDrift = currentLake.id === 'snake_river' ? -0.25 : 0;
   player.vx = dx * player.species.speed * speedMult + currentDrift;
   player.vy = dy * player.species.speed * speedMult;
+  const floorCeiling = Math.min(currentFloorY, WORLD_HEIGHT - 44);
   const playerHalfH = getEntityDisplayHeight(player, player.species, assetLoader) * 0.5;
   player.x = Math.max(30, Math.min(WORLD_WIDTH - 30, player.x + player.vx));
-  player.y = Math.max(30, Math.min(currentFloorY - Math.max(18, playerHalfH) - 4, player.y + player.vy));
+  player.y = Math.max(30, Math.min(floorCeiling - Math.max(18, playerHalfH) - 4, player.y + player.vy));
   if (Math.abs(dx) > 0.05) player.facing = dx > 0 ? 1 : -1;
 
   player.camouflaged =
@@ -1339,14 +1355,15 @@ function update() {
     npc.y += npc.vy;
 
     // Enforce strict NPC water-column zoning without vertical bounce strobing
+    const visualFloor = Math.min(currentFloorY, WORLD_HEIGHT - 44);
     let minY;
     let maxY;
     if (npc.species.id === 'midge_larvae' || npc.species.id === 'signal_crayfish') {
-      minY = currentFloorY - 40;
-      maxY = currentFloorY - 22;
+      minY = visualFloor - 40;
+      maxY = visualFloor - 18;
     } else {
       const drawH = getEntityDisplayHeight(npc, npc.species, assetLoader);
-      const floorLimit = currentFloorY - Math.max(24, drawH * 0.48);
+      const floorLimit = visualFloor - Math.max(24, drawH * 0.48);
       const depthRange = npc.species.preferredDepthRange;
       minY = depthRange ? depthRange[0] * WORLD_HEIGHT + 16 : 24;
       maxY = Math.min(floorLimit, depthRange ? depthRange[1] * WORLD_HEIGHT - 16 : floorLimit);
@@ -1494,15 +1511,17 @@ function drawBackground(timeMs = 0) {
   };
   const subBottomColor = subBottomColors[currentLake.substrateTheme] || '#382e20';
 
-  // Pixel-art textured lakebed substrate from currentFloorY to bottom
+  const visualFloorY = Math.min(Math.round(currentFloorY), WORLD_HEIGHT - 44);
+
+  // Pixel-art textured lakebed substrate from visualFloorY to bottom
   ctx.save();
   ctx.imageSmoothingEnabled = false;
   const startTileX = Math.floor(cameraX / lakebedTile.width) * lakebedTile.width;
   for (let x = startTileX; x < cameraX + WIDTH + lakebedTile.width; x += lakebedTile.width) {
-    ctx.drawImage(lakebedTile, x, Math.round(currentFloorY));
-    if (currentFloorY + lakebedTile.height < WORLD_HEIGHT) {
+    ctx.drawImage(lakebedTile, x, visualFloorY);
+    if (visualFloorY + lakebedTile.height < WORLD_HEIGHT) {
       ctx.fillStyle = subBottomColor;
-      ctx.fillRect(x, Math.round(currentFloorY + lakebedTile.height), lakebedTile.width, WORLD_HEIGHT - currentFloorY);
+      ctx.fillRect(x, visualFloorY + lakebedTile.height, lakebedTile.width, WORLD_HEIGHT - visualFloorY);
     }
   }
 
@@ -1517,20 +1536,22 @@ function drawBackground(timeMs = 0) {
     for (let x = startTileX + 18; x < cameraX + WIDTH + 60; x += spacing) {
       const sway = Math.round(Math.sin(timeMs * 0.003 + x * 0.05) * 3);
       for (let h = 0; h < maxH; h += 3) {
-        ctx.fillRect(x + (h > 12 ? sway : 0), Math.round(currentFloorY - h - 3), 3, 3);
+        ctx.fillRect(x + (h > 12 ? sway : 0), visualFloorY - h - 3, 3, 3);
       }
     }
   }
   ctx.restore();
 
   // Subtle depth caption on the solid bottom substrate
-  if (currentFloorY < HEIGHT - 10 || currentFloorY < WORLD_HEIGHT - 10) {
+  if (visualFloorY < WORLD_HEIGHT - 16) {
     const floorLabel =
       currentLake.substrateTheme === 'weed_mud'
         ? 'Weed & Basalt Lakebed'
-        : milestone.maxFeet >= 150
-          ? 'Profundal / Abyssal Floor'
-          : 'Sandy Lakebed';
+        : currentLake.substrateTheme === 'red_canyon'
+          ? 'Red-Rock Canyon Floor'
+          : milestone.maxFeet >= 150
+            ? 'Profundal / Abyssal Floor'
+            : 'Sandy Lakebed';
     const nextText = milestone.next
       ? milestone.next.minInches
         ? ` • Grow to ${milestone.next.minInches} in to descend`
@@ -1540,7 +1561,7 @@ function drawBackground(timeMs = 0) {
     ctx.fillStyle = 'rgba(241, 236, 225, 0.9)';
     ctx.font = '700 14px system-ui, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText(caption, cameraX + WIDTH / 2, currentFloorY + 42);
+    ctx.fillText(caption, cameraX + WIDTH / 2, visualFloorY + 32);
   }
 }
 
