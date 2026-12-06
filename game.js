@@ -131,24 +131,27 @@ function getActiveStage(lvl = level) {
 function getActiveDepthMilestone(species = player?.species, lengthInches = player?.lengthInches || 0) {
   const lakeMaxFeet = currentLake.maxDepthFeet || 200;
   const lakeMaxScreens = currentLake.fullDepthScreens || 1.85;
+  const stage = getActiveStage(level);
 
-  // Shallow lakes (like Blackfoot Reservoir) follow lake-specific stages, unlocking 40 ft channel only at >= 18 in
+  // Shallow lakes (like Blackfoot Reservoir, Snake River, Willard Bay) follow lake-specific stages
   if (lakeMaxScreens <= 1.0) {
-    const stageIdx = lengthInches >= 18.0 ? 3 : Math.min(level - 1, 2);
-    const stage = getActiveStage(stageIdx + 1);
+    const stageIdx = lengthInches >= 18.0 ? Math.min(3, (currentLake.stages?.length || 1) - 1) : Math.min(level - 1, (currentLake.stages?.length || 1) - 1);
+    const activeStage = getActiveStage(stageIdx + 1);
     return {
       minInches: 0,
-      maxFeet: Math.min(stage.maxFeet, lakeMaxFeet),
-      floorScreens: Math.min(stage.floorScreens, 0.9),
-      label: stage.label,
+      maxFeet: Math.min(activeStage.maxFeet, lakeMaxFeet),
+      floorScreens: Math.min(activeStage.floorScreens, 0.9),
+      label: activeStage.label,
       index: stageIdx,
-      isMax: stageIdx >= 3,
-      next: stageIdx < 3 ? getActiveStage(stageIdx + 2) : null
+      isMax: stageIdx >= (currentLake.stages?.length || 1) - 1,
+      next: stageIdx < (currentLake.stages?.length || 1) - 1 ? getActiveStage(stageIdx + 2) : null
     };
   }
 
   const path = species?.depthPath;
-  if (path && path.length > 0) {
+  const pathMaxFeet = path && path.length > 0 ? path[path.length - 1].maxFeet : 0;
+  // Use species depthPath only if it scales to this deep lake; otherwise use lake stages
+  if (path && path.length > 0 && pathMaxFeet >= lakeMaxFeet * 0.65) {
     let idx = 0;
     for (let i = 0; i < path.length; i++) {
       if (lengthInches >= path[i].minInches) idx = i;
@@ -156,22 +159,24 @@ function getActiveDepthMilestone(species = player?.species, lengthInches = playe
     const m = path[idx];
     return {
       ...m,
-      maxFeet: Math.min(m.maxFeet, lakeMaxFeet),
-      floorScreens: Math.min(m.floorScreens, lakeMaxScreens),
+      maxFeet: Math.min(Math.max(m.maxFeet, stage.maxFeet), lakeMaxFeet),
+      floorScreens: Math.min(Math.max(m.floorScreens, stage.floorScreens), lakeMaxScreens),
       index: idx,
       isMax: idx === path.length - 1,
       next: path[idx + 1] || null
     };
   }
-  const stage = getActiveStage(level);
+
+  const maxStageIdx = (currentLake.stages?.length || 1) - 1;
+  const curIdx = Math.min(level - 1, maxStageIdx);
   return {
     minInches: 0,
     maxFeet: Math.min(stage.maxFeet, lakeMaxFeet),
     floorScreens: Math.min(stage.floorScreens, lakeMaxScreens),
     label: stage.label,
-    index: 0,
-    isMax: true,
-    next: null
+    index: curIdx,
+    isMax: curIdx >= maxStageIdx,
+    next: curIdx < maxStageIdx ? getActiveStage(curIdx + 2) : null
   };
 }
 
@@ -852,6 +857,7 @@ function checkLevelUp() {
   const nextThreshold = getNextLevelThreshold(level);
   if (score >= nextThreshold) {
     level++;
+    targetFloorY = Math.round(HEIGHT * getActiveDepthMilestone().floorScreens);
     showLevelBanner(level);
 
     const allowed = getAllowedSpeciesForDepth(milestone.maxFeet);
@@ -1414,14 +1420,19 @@ function getLakebedTile() {
     }
   } else if (theme === 'red_canyon') {
     for (let y = 0; y < tile.height; y += 3) {
-      if (y < 15) tctx.fillStyle = '#9a3412';
-      else if (y < 42) tctx.fillStyle = '#7c2d12';
+      if (y < 12) tctx.fillStyle = '#c2410c';
+      else if (y < 27) tctx.fillStyle = '#9a3412';
+      else if (y < 54) tctx.fillStyle = '#7c2d12';
       else tctx.fillStyle = '#431407';
       tctx.fillRect(0, y, tile.width, 3);
     }
-    for (let x = 0; x < tile.width; x += 18) {
-      tctx.fillStyle = '#c2410c';
-      tctx.fillRect(x, 0, 12, 6);
+    for (let x = 0; x < tile.width; x += 24) {
+      tctx.fillStyle = '#ea580c';
+      tctx.fillRect(x, 0, 15, 6);
+      tctx.fillStyle = '#fb923c';
+      tctx.fillRect(x + 3, 0, 9, 3);
+      tctx.fillStyle = '#57534e';
+      tctx.fillRect((x + 12) % tile.width, 12, 9, 6);
     }
   } else if (theme === 'mountain_meadow') {
     for (let y = 0; y < tile.height; y += 3) {
@@ -1432,7 +1443,9 @@ function getLakebedTile() {
     }
     for (let x = 0; x < tile.width; x += 15) {
       tctx.fillStyle = '#6b7280';
-      tctx.fillRect(x + 3, 3, 6, 3);
+      tctx.fillRect(x + 3, 3, 9, 6);
+      tctx.fillStyle = '#9ca3af';
+      tctx.fillRect(x + 6, 3, 3, 3);
     }
   } else {
     for (let y = 0; y < tile.height; y += 3) {
@@ -1472,7 +1485,14 @@ function drawBackground(timeMs = 0) {
   }
 
   const lakebedTile = getLakebedTile();
-  const subBottomColor = currentLake.substrateTheme === 'weed_mud' ? '#141a15' : '#382e20';
+  const subBottomColors = {
+    weed_mud: '#141a15',
+    river_cobble: '#1e293b',
+    willard_mud: '#29241d',
+    red_canyon: '#431407',
+    mountain_meadow: '#1f241d'
+  };
+  const subBottomColor = subBottomColors[currentLake.substrateTheme] || '#382e20';
 
   // Pixel-art textured lakebed substrate from currentFloorY to bottom
   ctx.save();
@@ -1486,9 +1506,10 @@ function drawBackground(timeMs = 0) {
     }
   }
 
-  // Subtle swaying pixel-art pondweed shoots in shallow water or weed_mud lakes
+  // Subtle swaying pixel-art pondweed shoots in shallow water or weed_mud / mountain_meadow lakes
   const milestone = getActiveDepthMilestone();
-  const isWeedLake = currentLake.substrateTheme === 'weed_mud';
+  const isWeedLake =
+    currentLake.substrateTheme === 'weed_mud' || currentLake.substrateTheme === 'mountain_meadow';
   if (milestone.maxFeet <= 50 || isWeedLake) {
     ctx.fillStyle = isWeedLake ? '#166534' : '#15803d';
     const spacing = isWeedLake ? 66 : 108;
